@@ -509,11 +509,10 @@ func (l *lab) startCodex(name, dir string) *pane {
 }
 
 // codexArgv is how the suite runs Codex, followed by args (such as resume and a thread
-// id).
+// id). codexHome's config names the folders its sandbox may write.
 func (l *lab) codexArgv(args ...string) []string {
 	return append([]string{
 		"codex", "-m", codexModel(), "-s", "workspace-write",
-		"--add-dir", filepath.Join(l.dir, "state"), "--add-dir", fmt.Sprintf("/tmp/aboard-%d", os.Getuid()),
 		"-a", "on-request",
 	}, args...)
 }
@@ -856,6 +855,10 @@ func (l *lab) codexHome(setup codexSetup) string {
 	// test, where a typed Enter would run npm install -g on the person's own Codex. The
 	// key comes first, since TOML puts keys after a table inside that table.
 	appendFile(l.t, filepath.Join(home, "config.toml"), "check_for_update_on_startup = false\n")
+	// Aboard's state and socket folders are writable through config, since Codex 0.180
+	// refuses --add-dir on resume.
+	appendFile(l.t, filepath.Join(home, "config.toml"), fmt.Sprintf("[sandbox_workspace_write]\nwritable_roots = [%q, %q]\n",
+		filepath.Join(l.dir, "state"), fmt.Sprintf("/tmp/aboard-%d", os.Getuid())))
 	// The daemon runs codex app-server and codex queue, so it must start outside Codex's
 	// sandbox, with this CODEX_HOME.
 	l.run("daemon", "start")
