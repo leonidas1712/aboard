@@ -118,7 +118,7 @@
           },
           {
             "group": "Harnesses",
-            "pages": ["harnesses/claude-code", "harnesses/codex", "harnesses/omp", "harnesses/agy", "harnesses/any-agent"]
+            "pages": ["harnesses/claude-code", "harnesses/codex", "harnesses/omp", "harnesses/agy", "harnesses/t3-code", "harnesses/any-agent"]
           },
           {
             "group": "Concepts",

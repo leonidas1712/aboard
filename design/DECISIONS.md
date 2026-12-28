@@ -1085,4 +1085,8 @@ command, so aboard's prompt hook asks for that at each turn's start until it has
 
 T3 Code runs harnesses inside an app and closes an idle one after a few minutes, so the
 harness's own way in isn't there to use. T3 has a command that sends a thread a message;
-delivery to an agent inside T3 goes through it.
+delivery to an agent inside T3 goes through it. The session then belongs to T3's process,
+not the harness's, so it outlives an idle agent T3 closed. T3 takes a message as the
+answer to a question the agent has open, so aboard holds messages while one is. T3 keeps
+its own agy profile, without the person's hooks, and aboard doesn't write into it: agy
+there gets its messages, and its hooks only from a project set up with `--scope project`.

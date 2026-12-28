@@ -23,7 +23,7 @@ listed at the end, with the pull request that merged it.
 - **Review (D226):** Antigravity's command line, `agy`: setup, delivery into idle and
   running conversations, launchers and the board view's mark. `make conformance
   HARNESS=agy` and `make live HARNESS=agy` cover it.
-- **Next (D226):** delivery into agents running inside T3 Code, through `t3 thread send`.
+- **In review (D226):** delivery into agents running inside T3 Code, through `t3 thread send`.
 
 - **Merged (#425):** return successful sends despite stalled optional reads; bound the
   local inbox handshake by its caller context, share one advisory read budget,

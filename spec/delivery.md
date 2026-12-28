@@ -638,6 +638,32 @@ the agy process it runs in, the `prompt` hook adds one line asking the agent to 
 
 **End.** No hook reports it: the daemon closes the session when agy's process has gone.
 
+### Agents inside T3 Code
+
+T3 Code is an app that starts Claude Code, Codex and agy itself and closes an idle one
+after a few minutes. For a session that runs there, the daemon uses T3's command in place
+of the harness's own way in, whatever the harness.
+
+T3 sets `T3CODE_THREAD_ID`, `T3CODE_CLI_PATH` and `T3CODE_HOME` for the agents it starts.
+A command or hook that has them records the thread in
+`t3-threads/<harness>-<session>.json` in the state folder (mode 0600): the thread, the
+two paths and T3's process. It holds no credential. It records only when T3's process,
+named in `userdata/server-runtime.json` of its data folder, is what started the harness:
+an agent started by an agent in T3 has the same variables, and isn't the thread's. A hook
+that runs with none of the variables drops the record. Codex's hooks aren't told the
+thread, so there a command its agent ran records it.
+
+| | In T3 |
+| --- | --- |
+| Handing over | `t3 thread send <thread> - --json`, with the bundle on standard input. T3 starts the agent again if it closed it, and queues the bundle behind a running turn. Its answer naming the thread confirms the bundle |
+| An open question | T3 takes a message for a thread that has asked its person something as the answer. So the daemon first reads `t3 thread show`, and while a request is pending the thread is busy |
+| T3 isn't running | Busy: the messages wait |
+| The thread was deleted | `NotFound`, as above |
+| The session's process | T3's. The session stays open when T3 closes the idle agent, and closes when T3 quits |
+| Claude Code's stop hook | Reports the turn's end and exits, since nothing has to wait |
+| Claude Code's session-end hook | Reports the turn's end, not the session's |
+| The daemon and the local server | Started without T3's variables, so T3 doesn't end them with the thread |
+
 ### Delivery modes
 
 What we want: a person decides how often an agent's session is woken. An agent should be

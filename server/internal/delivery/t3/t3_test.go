@@ -1,0 +1,130 @@
+package t3_test
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/leonidas1712/aboard/server/internal/delivery"
+	"github.com/leonidas1712/aboard/server/internal/delivery/t3"
+)
+
+var key = delivery.SessionKey{Harness: "claude-code", ID: "019a0000-0000-7000-8000-000000000001"}
+
+// fakeT3 is a t3 command that answers show and send with the given shell lines, and
+// keeps what it was sent.
+func fakeT3(t *testing.T, show, send string) (cli, sent string) {
+	t.Helper()
+	dir := t.TempDir()
+	cli, sent = filepath.Join(dir, "t3"), filepath.Join(dir, "sent")
+	script := "#!/bin/sh\nif [ \"$2\" = show ]; then " + show + "\nelse cat > " + sent + "; echo \"$@\" > " + sent + ".args; " + send + "\nfi\n"
+	if err := os.WriteFile(cli, []byte(script), 0o700); err != nil { //nolint:gosec // a test program
+		t.Fatal(err)
+	}
+	return cli, sent
+}
+
+func hand(t *testing.T, cli string, alive bool) (hosts *t3.Hosts, deliver func() (bool, error)) {
+	t.Helper()
+	threads := t3.ThreadsIn(t.TempDir())
+	if err := threads.Put(key, t3.Thread{ID: "mcp:one", CLI: cli, Home: t.TempDir()}); err != nil {
+		t.Fatal(err)
+	}
+	hosts = &t3.Hosts{Threads: threads, Alive: func(delivery.Process) bool { return alive }}
+	return hosts, func() (bool, error) {
+		ad, ok := hosts.Host(key)
+		if !ok {
+			t.Fatal("the session has a thread, so T3 hosts it")
+		}
+		return ad.Hand(context.Background(), delivery.Handover{SessionID: key.ID, Bundle: "SECRET bundle"})
+	}
+}
+
+const (
+	free = `echo '{"thread":{"threadId":"mcp:one","pendingRequestCount":0}}'`
+	took = `echo '{"threadId":"mcp:one","delivery":"queued"}'`
+)
+
+func TestHandSendsTheBundleOnStandardInput(t *testing.T) {
+	cli, sent := fakeT3(t, free, took)
+	_, h := hand(t, cli, true)
+	if confirmed, err := h(); !confirmed || err != nil {
+		t.Fatalf("Hand = %v, %v", confirmed, err)
+	}
+	body, _ := os.ReadFile(filepath.Clean(sent))
+	args, _ := os.ReadFile(filepath.Clean(sent + ".args"))
+	if string(body) != "SECRET bundle" || strings.Contains(string(args), "SECRET") {
+		t.Fatalf("sent %q with arguments %q", body, args)
+	}
+}
+
+// T3 takes a message for a thread that asked its person something as the answer, so an
+// agent's message must wait until the person has answered.
+func TestAMessageNeverAnswersAQuestion(t *testing.T) {
+	cli, sent := fakeT3(t, `echo '{"thread":{"threadId":"mcp:one","pendingRequestCount":1}}'`, took)
+	_, h := hand(t, cli, true)
+	for range 2 {
+		if confirmed, err := h(); confirmed || !errors.Is(err, delivery.ErrBusy) {
+			t.Fatalf("Hand = %v, %v; want ErrBusy", confirmed, err)
+		}
+	}
+	if _, err := os.Stat(sent); err == nil {
+		t.Fatal("the message was sent to a thread with an open question")
+	}
+}
+
+func TestHandReadsT3sErrors(t *testing.T) {
+	for name, tc := range map[string]struct {
+		show, send string
+		alive      bool
+		want       error
+	}{
+		"T3 has quit":             {free, took, false, delivery.ErrBusy},
+		"T3 isn't running":        {`echo "No running T3 Code server uses it." >&2; exit 1`, took, true, delivery.ErrBusy},
+		"the thread was deleted":  {`echo "The thread was not found." >&2; exit 1`, took, true, delivery.ErrTargetAbsent},
+		"another error":           {free, `echo "SECRET" >&2; exit 1`, true, nil},
+		"an answer for another":   {free, `echo '{"threadId":"mcp:two"}'`, true, nil},
+		"no count of questions":   {`echo '{"thread":{"threadId":"mcp:one"}}'`, took, true, nil},
+		"an answer that is empty": {free, `echo '{}'`, true, nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			cli, _ := fakeT3(t, tc.show, tc.send)
+			_, h := hand(t, cli, tc.alive)
+			confirmed, err := h()
+			if confirmed || err == nil || tc.want != nil && !errors.Is(err, tc.want) || strings.Contains(err.Error(), "SECRET") {
+				t.Fatalf("Hand = %v, %v; want %v", confirmed, err, tc.want)
+			}
+		})
+	}
+}
+
+func TestASessionThatLeftT3IsNotHosted(t *testing.T) {
+	hosts, _ := hand(t, "/bin/false", true)
+	hosts.Threads.Drop(key)
+	if _, ok := hosts.Host(key); ok {
+		t.Fatal("T3 still hosts a session that left it")
+	}
+}
+
+func TestOnlyAUsableThreadIsTaken(t *testing.T) {
+	env := map[string]string{t3.ThreadEnv: "mcp:one", t3.CLIEnv: "/x/t3", t3.HomeEnv: "/x"}
+	with := func(k, v string) func(string) string {
+		return func(name string) string {
+			if name == k {
+				return v
+			}
+			return env[name]
+		}
+	}
+	if _, ok := t3.FromEnv(with("", "")); !ok {
+		t.Fatal("a T3 thread's variables weren't taken")
+	}
+	for k, v := range map[string]string{t3.ThreadEnv: "--base-dir", t3.CLIEnv: "t3", t3.HomeEnv: ""} {
+		if _, ok := t3.FromEnv(with(k, v)); ok {
+			t.Errorf("took %s=%q", k, v)
+		}
+	}
+}

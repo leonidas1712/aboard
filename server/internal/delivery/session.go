@@ -367,6 +367,7 @@ func (s *session) handle(ctx context.Context, m sessionMsg) {
 }
 
 func (s *session) onRequest(ctx context.Context, req Request) Response {
+	s.findHost()
 	runtimeHook := s.currentRuntimeHook(req)
 	s.noteSessionHome(ctx, req, runtimeHook)
 	s.noteDeliveryWarning(ctx, req, runtimeHook)
@@ -530,6 +531,20 @@ func (s *session) onRequest(ctx context.Context, req Request) Response {
 	}
 	s.noteLocation(ctx, req)
 	return ok
+}
+
+// findHost takes the adapter that reaches the session now: it may have moved into an app
+// that hosts it, or out of one. A hook that waited before the move can't wake it any more.
+func (s *session) findHost() {
+	ad, ok := s.d.adapterFor(s.key)
+	if !ok || s.ext != nil || ad == s.adapter {
+		return
+	}
+	if s.waiter != nil {
+		s.waiter.Release()
+		s.waiter = nil
+	}
+	s.adapter = ad
 }
 
 // noteProcess records the harness process a request came from. A register or an
@@ -757,6 +772,7 @@ func (s *session) setState(ctx context.Context, dl *Delivery, st State) {
 }
 
 func (s *session) onWait(ctx context.Context, req Request, w *waiter) {
+	s.findHost()
 	runtimeHook := s.currentRuntimeHook(req)
 	s.noteSessionHome(ctx, req, runtimeHook)
 	s.noteDeliveryWarning(ctx, req, runtimeHook)

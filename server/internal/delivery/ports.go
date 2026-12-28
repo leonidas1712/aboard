@@ -34,6 +34,12 @@ type StateAdapter interface {
 	UseState(dir string, alive func(Process) bool)
 }
 
+// Hosts finds the sessions that run inside an app which takes messages for them, in place
+// of their harness. A session can move in and out of one.
+type Hosts interface {
+	Host(key SessionKey) (Adapter, bool)
+}
+
 // Class records the admitted payload or the explicit receipt path, never rendered text.
 type Class string
 

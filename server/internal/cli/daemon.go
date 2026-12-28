@@ -26,6 +26,7 @@ import (
 	"github.com/leonidas1712/aboard/server/internal/delivery/launchtickets"
 	"github.com/leonidas1712/aboard/server/internal/delivery/proctable"
 	"github.com/leonidas1712/aboard/server/internal/delivery/sqlitejournal"
+	"github.com/leonidas1712/aboard/server/internal/delivery/t3"
 	"github.com/leonidas1712/aboard/server/internal/harness"
 )
 
@@ -134,6 +135,7 @@ func runDaemon(ctx context.Context, a *app, args []string) error {
 		Connect: func(url string) delivery.Server {
 			return apiserver.New(url, daemonTokens{a: a}, a.env.Rand)
 		},
+		Hosts:     &t3.Hosts{Threads: t3.ThreadsIn(p.state), Alive: proctable.Table{}.Alive},
 		Control:   listener,
 		Processes: proctable.Table{},
 		Clock:     clock.Real{},
@@ -403,6 +405,7 @@ func (a *app) callDaemon(ctx context.Context, req delivery.Request) (delivery.Re
 	defer stop()
 	req.V = delivery.ProtocolVersion
 	a.noteSession()
+	req = a.inT3(req)
 	req = a.withSessionHome(req)
 	req = withHarnessProcess(req)
 	if err := delivery.WriteFrame(c, req); err != nil {
@@ -460,7 +463,7 @@ func (a *app) withSessionHome(req delivery.Request) delivery.Request {
 		return req
 	}
 	name, ok := proctable.Name(p.PID)
-	if !ok || name != "codex" {
+	if !ok || name != "codex" || a.t3Server != nil {
 		return req
 	}
 	args, ok := proctable.Args(p.PID)
@@ -497,7 +500,9 @@ func daemonEnvironment(env []string) []string {
 		name, _, _ := strings.Cut(value, "=")
 		if name == "CODEX_HOME" || name == "CLAUDE_CONFIG_DIR" || strings.HasPrefix(name, "ORCA_") ||
 			// They name one agy conversation and hold its token.
-			strings.HasPrefix(name, "ANTIGRAVITY_") {
+			strings.HasPrefix(name, "ANTIGRAVITY_") ||
+			// T3 Code ends the processes of a thread when it closes the agent.
+			strings.HasPrefix(name, "T3CODE_") {
 			continue
 		}
 		out = append(out, value)
