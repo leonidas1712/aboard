@@ -109,6 +109,7 @@ func invitedSetupProof(t *testing.T, name string, held, wakeOnly bool) {
 		}
 		newcomer.waitFor(2*time.Minute, "a secret-free saved setup continuation", func() bool {
 			data, err := os.ReadFile(filepath.Clean(waitingPath))
+			waiting.Error.Code = "" // an earlier answer's, which decoding the next one would leave
 			if err != nil || json.Unmarshal(data, &waiting) != nil {
 				return false
 			}

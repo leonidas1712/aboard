@@ -15,6 +15,11 @@ publishes a version's section as its release notes. How releases are cut is in
   wake an idle conversation and reach a running one, `aboard swarm up` starts it, and the
   board view shows its mark. See the [Antigravity page](docs/harnesses/agy.mdx).
 
+### Fixed
+
+- `aboard setup` with an invite no longer uses the invite up when the harness's sandbox
+  blocks the network, so the same command finishes once it runs outside the sandbox.
+
 ### Contract changes
 
 - `spec/cli.yaml`: `agy` joins the harness names in the output of `init`, `uninstall`

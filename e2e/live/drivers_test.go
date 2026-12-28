@@ -77,7 +77,7 @@ const (
 	defaultClaudeModel = "claude-sonnet-5-5"
 	defaultCodexModel  = "gpt-6.1-sol"
 	defaultOmpModel    = "anthropic/claude-sonnet-5-5"
-	defaultAgyModel    = "gemini-4-hydrogen-low"
+	defaultAgyModel    = "gemini-4-hydrogen-medium"
 )
 
 // liveModel is the model variable names, else def.
@@ -100,6 +100,7 @@ func codexModel() string { return liveModel("LIVE_CODEX_MODEL", defaultCodexMode
 func ompModel() string { return liveModel("LIVE_OMP_MODEL", defaultOmpModel) }
 
 // agyModel is the model the suite runs agy with: LIVE_AGY_MODEL, else a small Gemini.
+// At low effort it skips the skill and makes up its own wiring check.
 func agyModel() string { return liveModel("LIVE_AGY_MODEL", defaultAgyModel) }
 
 // resumeArgv is how the suite resumes the session id in the harness: the profile's

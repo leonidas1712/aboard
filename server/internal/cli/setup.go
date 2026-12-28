@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 
@@ -127,7 +128,7 @@ func runSetup(ctx context.Context, a *app, args []string) (result error) {
 		if *name != "" {
 			command += " --name " + commandWord(*name)
 		}
-		return &api.NextStep{Command: command, Resume: "Rerun this command outside your agent's sandbox with escalated permissions. Ask your person to approve the harness request; the saved setup resumes without pasting the invite again. " + codexSetupHandover}
+		return &api.NextStep{Command: command, Resume: "Rerun this command outside your agent's sandbox with escalated permissions. Ask your person to approve the harness request; the saved setup resumes without pasting the invite again. " + a.setupHandover()}
 	}
 	defer func() {
 		if result == nil {
@@ -336,6 +337,13 @@ func (a *app) redeemSetup(ctx context.Context, srv serverRef, invite, handle, na
 		return nil, newError("setup_state_invalid", "This request does not match the saved setup proof.", "Use the original issuer, invite and handle; do not replace the pending key.")
 	}
 	if !pending.Attempted {
+		if harness, ok := a.networkBlocked(); ok {
+			// Inherited markers can outlive the sandbox, so try. Nothing can be sent from
+			// a sandbox that blocks the network, and the invite stays unused.
+			if sandboxNetworkProbe(ctx, a.env.Getenv) != nil {
+				return nil, sandboxBlocksNetwork(harness, "the Aboard server at "+srv.URL)
+			}
+		}
 		pending.Attempted = true
 		if err := saveSetupPending(path, pending); err != nil {
 			return nil, err
@@ -499,12 +507,15 @@ func (a *app) setupHarness(ctx context.Context, exe string) (*api.NextStep, erro
 	if key.Harness == "codex" {
 		trust = "Run /hooks, approve Aboard's global hooks, then restart Codex (codex resume --last)."
 	}
+	if key.Harness == "agy" {
+		trust = "Restart agy (agy --continue), then send it a prompt."
+	}
 	return &api.NextStep{Command: "aboard init --harness " + commandWord(key.Harness), Resume: "Run aboard skill now; it loads automatically in your next session. " + trust + " Continue Aboard setup."}, nil
 }
 
 func (a *app) setupAllowsCommands() bool {
 	key, ok := a.sessionKey()
-	return ok && (key.Harness == "codex" || key.Harness == "claude-code")
+	return ok && slices.Contains([]string{"agy", "claude-code", "codex"}, key.Harness)
 }
 
 func (a *app) setupInstalled(out *setupOutput) (exe string, installed bool, err error) {
