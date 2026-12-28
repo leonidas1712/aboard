@@ -167,6 +167,10 @@ func configSums() map[string]string {
 			continue
 		}
 		for _, e := range entries {
+			if d == ".claude/skills" && e.Name() == "synced" {
+				// Claude Code itself syncs the account's skills here while the person uses it.
+				continue
+			}
 			path := filepath.Join(home, d, e.Name())
 			sums[path] = treeSum(path)
 		}

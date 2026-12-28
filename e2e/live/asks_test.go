@@ -9,9 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"os/user"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -118,40 +116,11 @@ func (l *lab) answerAskInBrowser(board, option string) {
 	}
 	cmd := command(ctx, "node", filepath.Join("..", "e2e", "live", "answer-ask.cjs"))
 	cmd.Dir = filepath.Join(repoRoot, "web")
-	cache := os.Getenv("PLAYWRIGHT_BROWSERS_PATH")
-	if cache == "" {
-		cache = playwrightCache()
-	}
-	if cache == "" {
-		l.t.Fatal("find the installed Chromium cache: set PLAYWRIGHT_BROWSERS_PATH, or run npx playwright install chromium in web/")
-	}
-	// The installed browser is read-only; its profile and every process home remain isolated.
-	cmd.Env = append(append([]string{}, l.vars...), "PLAYWRIGHT_BROWSERS_PATH="+cache)
+	// It drives the installed Chrome, as the web tests do; its profile and every process
+	// home remain isolated.
+	cmd.Env = append(append([]string{}, l.vars...), "ABOARD_CHROME_PATH="+os.Getenv("ABOARD_CHROME_PATH"))
 	cmd.Stdin = strings.NewReader(string(input))
 	if err := cmd.Run(); err != nil {
 		l.t.Fatalf("answer the ask through the board view: %v", err)
 	}
-}
-
-// playwrightCache finds where Playwright installed its browsers. A run may set HOME to a
-// scratch folder, which moves os.UserCacheDir there, so it also looks under the account's
-// home from the user database. It only reads that folder.
-func playwrightCache() string {
-	var dirs []string
-	if base, err := os.UserCacheDir(); err == nil {
-		dirs = append(dirs, filepath.Join(base, "ms-playwright"))
-	}
-	if u, err := user.Current(); err == nil && u.HomeDir != "" {
-		if runtime.GOOS == "darwin" {
-			dirs = append(dirs, filepath.Join(u.HomeDir, "Library", "Caches", "ms-playwright"))
-		} else {
-			dirs = append(dirs, filepath.Join(u.HomeDir, ".cache", "ms-playwright"))
-		}
-	}
-	for _, dir := range dirs {
-		if entries, err := os.ReadDir(dir); err == nil && len(entries) > 0 {
-			return dir
-		}
-	}
-	return ""
 }

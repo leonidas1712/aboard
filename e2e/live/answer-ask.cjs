@@ -6,7 +6,8 @@ const { chromium } = createRequire(path.join(process.cwd(), "package.json"))("@p
 
 (async () => {
   const input = JSON.parse(fs.readFileSync(0, "utf8"));
-  const browser = await chromium.launch();
+  const executablePath = process.env.ABOARD_CHROME_PATH || undefined;
+  const browser = await chromium.launch({ channel: executablePath ? undefined : "chrome", executablePath, chromiumSandbox: true });
   try {
     const page = await browser.newPage();
     await page.goto(input.url);

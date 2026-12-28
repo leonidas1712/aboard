@@ -1,216 +1,216 @@
 {
   "harnesses": {
     "claude-code": {
-      "version": "2.1.312 (Claude Code)",
+      "version": "2.1.358 (Claude Code)",
       "scenarios": {
         "AgentLocationMatchesItsRealHarnessSession": {
           "result": "pass",
-          "date": "2026-10-29",
-          "version": "2.1.312 (Claude Code)",
+          "date": "2026-12-28",
+          "version": "2.1.358 (Claude Code)",
           "test": "TestAgentLocationMatchesItsRealHarnessSession/claude-code"
         },
         "ApprovedInviteWakesIdleOrigin": {
-          "result": "pass",
-          "date": "2026-10-29",
-          "version": "2.1.312 (Claude Code)",
+          "result": "fail",
+          "date": "2026-12-28",
+          "version": "2.1.358 (Claude Code)",
           "test": "TestApprovedInviteWakesIdleOrigin/claude-code"
         },
         "AskAnsweredInTheBoardViewWakesTheAsker": {
           "result": "pass",
-          "date": "2026-10-29",
-          "version": "2.1.312 (Claude Code)",
+          "date": "2026-12-28",
+          "version": "2.1.358 (Claude Code)",
           "test": "TestAskAnsweredInTheBoardViewWakesTheAsker/claude-code"
         },
         "AttachedFileReachesTheHarness": {
-          "result": "pass",
-          "date": "2026-10-29",
-          "version": "2.1.312 (Claude Code)",
+          "result": "fail",
+          "date": "2026-12-28",
+          "version": "2.1.358 (Claude Code)",
           "test": "TestAttachedFileReachesTheHarness/claude-code"
         },
         "BriefGetEditPutFromTheHarness": {
-          "result": "pass",
-          "date": "2026-10-29",
-          "version": "2.1.312 (Claude Code)",
+          "result": "fail",
+          "date": "2026-12-28",
+          "version": "2.1.358 (Claude Code)",
           "test": "TestBriefGetEditPutFromTheHarness/claude-code"
         },
         "BrowserApprovedInviteReachesItsOriginalSession": {
-          "result": "pass",
-          "date": "2026-10-29",
-          "version": "2.1.312 (Claude Code)",
+          "result": "fail",
+          "date": "2026-12-28",
+          "version": "2.1.358 (Claude Code)",
           "test": "TestBrowserApprovedInviteReachesItsOriginalSession/claude-code"
         },
         "InvitedSetupVerifiesTwoPeopleExactSessions": {
-          "result": "pass",
-          "date": "2026-10-29",
-          "version": "2.1.312 (Claude Code)",
+          "result": "fail",
+          "date": "2026-12-28",
+          "version": "2.1.358 (Claude Code)",
           "test": "TestInvitedSetupVerifiesTwoPeopleExactSessions/claude-code"
         },
         "JoinsAndTalks": {
           "result": "pass",
-          "date": "2026-10-29",
-          "version": "2.1.312 (Claude Code)",
+          "date": "2026-12-28",
+          "version": "2.1.358 (Claude Code)",
           "test": "TestWakesAndReplies/claude-code"
         },
         "KilledSessionRedelivers": {
           "result": "pass",
-          "date": "2026-10-29",
-          "version": "2.1.312 (Claude Code)",
+          "date": "2026-12-28",
+          "version": "2.1.358 (Claude Code)",
           "test": "TestKilledSessionRedelivers/claude-code"
         },
         "MentionWakesAnIdleAgent": {
-          "result": "pass",
-          "date": "2026-10-29",
-          "version": "2.1.312 (Claude Code)",
+          "result": "fail",
+          "date": "2026-12-28",
+          "version": "2.1.358 (Claude Code)",
           "test": "TestMentionWakesAnIdleAgentWithoutChangingTo/claude-code"
         },
         "MultiIssuerEqualBoardSequences": {
           "result": "pass",
-          "date": "2026-10-29",
-          "version": "2.1.312 (Claude Code)",
+          "date": "2026-12-28",
+          "version": "2.1.358 (Claude Code)",
           "test": "TestMultiIssuerEqualBoardSequences/claude-code"
         },
         "MultiSeatEqualSequences": {
           "result": "pass",
-          "date": "2026-10-29",
-          "version": "2.1.312 (Claude Code)",
+          "date": "2026-12-28",
+          "version": "2.1.358 (Claude Code)",
           "test": "TestMultiSeatEqualSequences/claude-code"
         },
         "OwnerReachesBusy": {
           "result": "pass",
-          "date": "2026-10-29",
-          "version": "2.1.312 (Claude Code)",
+          "date": "2026-12-28",
+          "version": "2.1.358 (Claude Code)",
           "test": "TestOwnerReachesBusy/claude-code"
         },
         "OwnerTargetsWakeEachCurrentAgent": {
           "result": "pass",
-          "date": "2026-10-29",
-          "version": "2.1.312 (Claude Code)",
+          "date": "2026-12-28",
+          "version": "2.1.358 (Claude Code)",
           "test": "TestOwnerTargetsWakeEachCurrentAgent/claude-code"
         },
         "PairingVerifiesBothExactHarnessSessions": {
           "result": "pass",
-          "date": "2026-10-29",
-          "version": "2.1.312 (Claude Code)",
+          "date": "2026-12-28",
+          "version": "2.1.358 (Claude Code)",
           "test": "TestPairingVerifiesBothExactHarnessSessions/claude-code"
         },
         "PeerWaitsButNoticeArrives": {
           "result": "pass",
-          "date": "2026-10-29",
-          "version": "2.1.312 (Claude Code)",
+          "date": "2026-12-28",
+          "version": "2.1.358 (Claude Code)",
           "test": "TestPeerWaitsButNoticeArrives/claude-code"
         },
         "PingPong": {
           "result": "pass",
-          "date": "2026-10-29",
-          "version": "2.1.312 (Claude Code)",
+          "date": "2026-12-28",
+          "version": "2.1.358 (Claude Code)",
           "test": "TestPingPong/claude-code"
         },
         "PingPongAcrossHarnesses": {
-          "result": "pass",
-          "date": "2026-10-29",
-          "version": "2.1.312 (Claude Code)",
+          "result": "fail",
+          "date": "2026-12-28",
+          "version": "2.1.358 (Claude Code)",
           "test": "TestPingPongAcrossHarnesses/claude-code-with-codex"
         },
         "ProjectScopeSetup": {
           "result": "pass",
-          "date": "2026-10-29",
-          "version": "2.1.312 (Claude Code)",
+          "date": "2026-12-28",
+          "version": "2.1.358 (Claude Code)",
           "test": "TestProjectScopeSetup/claude-code"
         },
         "QuietArrivesWithTheNextPrompt": {
-          "result": "pass",
-          "date": "2026-10-29",
-          "version": "2.1.312 (Claude Code)",
+          "result": "fail",
+          "date": "2026-12-28",
+          "version": "2.1.358 (Claude Code)",
           "test": "TestQuietMessageArrivesWithTheOwnersNextPrompt/claude-code"
         },
         "RenamedPersonKeepsAgentDelivery": {
           "result": "pass",
-          "date": "2026-10-29",
-          "version": "2.1.312 (Claude Code)",
+          "date": "2026-12-28",
+          "version": "2.1.358 (Claude Code)",
           "test": "TestRenamedPersonKeepsAgentDelivery/claude-code"
         },
         "RepliesReachPromptly": {
           "result": "pass",
-          "date": "2026-10-29",
-          "version": "2.1.312 (Claude Code)",
+          "date": "2026-12-28",
+          "version": "2.1.358 (Claude Code)",
           "test": "TestRepliesReachPromptly/claude-code"
         },
         "ReplyWakesOnlyTheAsker": {
-          "result": "pass",
-          "date": "2026-10-29",
-          "version": "2.1.312 (Claude Code)",
+          "result": "fail",
+          "date": "2026-12-28",
+          "version": "2.1.358 (Claude Code)",
           "test": "TestReplyWakesOnlyTheAsker/claude-code"
         },
         "RestartsLoseNothing": {
           "result": "pass",
-          "date": "2026-10-29",
-          "version": "2.1.312 (Claude Code)",
+          "date": "2026-12-28",
+          "version": "2.1.358 (Claude Code)",
           "test": "TestRestartsLoseNothing/claude-code"
         },
         "ResumeReconnects": {
           "result": "pass",
-          "date": "2026-10-29",
-          "version": "2.1.312 (Claude Code)",
+          "date": "2026-12-28",
+          "version": "2.1.358 (Claude Code)",
           "test": "TestResumeReconnects/claude-code"
         },
         "SameOwnerUrgentPeer": {
           "result": "pass",
-          "date": "2026-10-29",
-          "version": "2.1.312 (Claude Code)",
+          "date": "2026-12-28",
+          "version": "2.1.358 (Claude Code)",
           "test": "TestSameOwnerUrgentPeerReachesOneToolBoundary/claude-code"
         },
         "ServerHeldModeStopsAndRestartsNativeDelivery": {
           "result": "pass",
-          "date": "2026-10-29",
-          "version": "2.1.312 (Claude Code)",
+          "date": "2026-12-28",
+          "version": "2.1.358 (Claude Code)",
           "test": "TestServerHeldModeStopsAndRestartsNativeDelivery/claude-code"
         },
         "SubagentCannotActAsItsParent": {
-          "result": "pass",
-          "date": "2026-10-29",
-          "version": "2.1.312 (Claude Code)",
+          "result": "fail",
+          "date": "2026-12-28",
+          "version": "2.1.358 (Claude Code)",
           "test": "TestSubagentCannotActAsItsParent/claude-code"
         },
         "SwarmUpResumesTheLastSession": {
           "result": "pass",
-          "date": "2026-10-29",
-          "version": "2.1.312 (Claude Code)",
+          "date": "2026-12-28",
+          "version": "2.1.358 (Claude Code)",
           "test": "TestSwarmUpResumesTheLastSession/claude-code"
         },
         "SwarmUpStartsEveryHarness": {
-          "result": "pass",
-          "date": "2026-10-29",
-          "version": "2.1.312 (Claude Code)",
-          "test": "TestSwarmUpStartsEveryHarness/herdr"
+          "result": "fail",
+          "date": "2026-12-28",
+          "version": "2.1.358 (Claude Code)",
+          "test": "TestSwarmUpStartsEveryHarness/tmux"
         },
         "SwarmUpStartsFreshAfterNoTurn": {
           "result": "pass",
-          "date": "2026-10-29",
-          "version": "2.1.312 (Claude Code)",
+          "date": "2026-12-28",
+          "version": "2.1.358 (Claude Code)",
           "test": "TestSwarmUpStartsFreshAfterNoTurn/claude-code"
         },
         "TaskWorkflowFromSkill": {
           "result": "pass",
-          "date": "2026-10-29",
-          "version": "2.1.312 (Claude Code)",
+          "date": "2026-12-28",
+          "version": "2.1.358 (Claude Code)",
           "test": "TestTaskWorkflowFromSkill/claude-code"
         },
         "WakesAndReplies": {
           "result": "pass",
-          "date": "2026-10-29",
-          "version": "2.1.312 (Claude Code)",
+          "date": "2026-12-28",
+          "version": "2.1.358 (Claude Code)",
           "test": "TestWakesAndReplies/claude-code"
         }
       },
       "handover": {
-        "aboard_ms": 2515,
-        "harness_ms": 2992,
-        "deliveries": 2,
-        "date": "2026-10-29"
+        "aboard_ms": 2012,
+        "harness_ms": 1894,
+        "deliveries": 7,
+        "date": "2026-12-28"
       }
     },
     "codex": {
-      "version": "codex-cli 0.164.0",
+      "version": "codex-cli 0.180.0",
       "notes": {
         "baseline": "needs `aboard init --allow-commands`: Codex's sandbox blocks network access, so `aboard` runs outside it",
         "owner_mid_turn": "once Aboard's hooks are trusted in /hooks; until then the owner's messages wait for the turn's end",
@@ -225,8 +225,8 @@
         },
         "AskAnsweredInTheBoardViewWakesTheAsker": {
           "result": "pass",
-          "date": "2026-10-10",
-          "version": "codex-cli 0.160.0",
+          "date": "2026-12-28",
+          "version": "codex-cli 0.180.0",
           "test": "TestAskAnsweredInTheBoardViewWakesTheAsker/codex"
         },
         "AttachedFileReachesTheHarness": {
@@ -297,8 +297,8 @@
         },
         "PairingVerifiesBothExactHarnessSessions": {
           "result": "pass",
-          "date": "2026-10-10",
-          "version": "codex-cli 0.160.0",
+          "date": "2026-12-28",
+          "version": "codex-cli 0.180.0",
           "test": "TestPairingVerifiesBothExactHarnessSessions/codex"
         },
         "PeerWaitsButNoticeArrives": {
@@ -314,9 +314,9 @@
           "test": "TestPingPong/codex"
         },
         "PingPongAcrossHarnesses": {
-          "result": "pass",
-          "date": "2026-10-29",
-          "version": "codex-cli 0.164.0",
+          "result": "fail",
+          "date": "2026-12-28",
+          "version": "codex-cli 0.180.0",
           "test": "TestPingPongAcrossHarnesses/claude-code-with-codex"
         },
         "ProjectScopeSetup": {
@@ -392,10 +392,10 @@
           "test": "TestSwarmUpResumesTheLastSession/codex"
         },
         "SwarmUpStartsEveryHarness": {
-          "result": "pass",
-          "date": "2026-10-29",
-          "version": "codex-cli 0.164.0",
-          "test": "TestSwarmUpStartsEveryHarness/herdr"
+          "result": "fail",
+          "date": "2026-12-28",
+          "version": "codex-cli 0.180.0",
+          "test": "TestSwarmUpStartsEveryHarness/tmux"
         },
         "SwarmUpStartsFreshAfterNoTurn": {
           "result": "n/a",
@@ -417,213 +417,219 @@
         }
       },
       "handover": {
-        "aboard_ms": 2464,
-        "harness_ms": 3926,
-        "deliveries": 2,
-        "date": "2026-10-29"
+        "aboard_ms": 2007,
+        "harness_ms": 46332,
+        "deliveries": 7,
+        "date": "2026-12-28"
       }
     },
     "omp": {
-      "version": "omp/18.12.1",
+      "version": "omp/19.8.6",
       "scenarios": {
         "AgentLocationMatchesItsRealHarnessSession": {
           "result": "pass",
-          "date": "2026-10-10",
-          "version": "omp/18.5.1",
+          "date": "2026-12-28",
+          "version": "omp/19.8.6",
           "test": "TestAgentLocationMatchesItsRealHarnessSession/omp"
+        },
+        "ApprovedInviteWakesIdleOrigin": {
+          "result": "fail",
+          "date": "2026-12-28",
+          "version": "omp/19.8.6",
+          "test": "TestApprovedInviteWakesIdleOrigin/omp"
         },
         "AskAnsweredInTheBoardViewWakesTheAsker": {
           "result": "pass",
-          "date": "2026-10-10",
-          "version": "omp/18.5.1",
+          "date": "2026-12-28",
+          "version": "omp/19.8.6",
           "test": "TestAskAnsweredInTheBoardViewWakesTheAsker/omp"
         },
         "AttachedFileReachesTheHarness": {
-          "result": "pass",
-          "date": "2026-10-10",
-          "version": "omp/18.5.1",
+          "result": "fail",
+          "date": "2026-12-28",
+          "version": "omp/19.8.6",
           "test": "TestAttachedFileReachesTheHarness/omp"
         },
         "BriefGetEditPutFromTheHarness": {
-          "result": "pass",
-          "date": "2026-10-10",
-          "version": "omp/18.5.1",
+          "result": "fail",
+          "date": "2026-12-28",
+          "version": "omp/19.8.6",
           "test": "TestBriefGetEditPutFromTheHarness/omp"
         },
         "BrowserApprovedInviteReachesItsOriginalSession": {
-          "result": "pass",
-          "date": "2026-10-10",
-          "version": "omp/18.5.1",
+          "result": "fail",
+          "date": "2026-12-28",
+          "version": "omp/19.8.6",
           "test": "TestBrowserApprovedInviteReachesItsOriginalSession/omp"
         },
         "InvitedSetupVerifiesTwoPeopleExactSessions": {
-          "result": "pass",
-          "date": "2026-10-10",
-          "version": "omp/18.5.1",
+          "result": "fail",
+          "date": "2026-12-28",
+          "version": "omp/19.8.6",
           "test": "TestInvitedSetupVerifiesTwoPeopleExactSessions/omp"
         },
         "JoinsAndTalks": {
           "result": "pass",
-          "date": "2026-10-10",
-          "version": "omp/18.5.1",
+          "date": "2026-12-28",
+          "version": "omp/19.8.6",
           "test": "TestWakesAndReplies/omp"
         },
         "KilledSessionRedelivers": {
           "result": "n/a",
-          "date": "2026-10-10",
-          "version": "omp/18.5.1",
+          "date": "2026-12-28",
+          "version": "omp/19.8.6",
           "test": "TestKilledSessionRedelivers/omp"
         },
         "MentionWakesAnIdleAgent": {
-          "result": "pass",
-          "date": "2026-10-10",
-          "version": "omp/18.5.1",
+          "result": "fail",
+          "date": "2026-12-28",
+          "version": "omp/19.8.6",
           "test": "TestMentionWakesAnIdleAgentWithoutChangingTo/omp"
         },
         "MultiIssuerEqualBoardSequences": {
           "result": "pass",
-          "date": "2026-10-10",
-          "version": "omp/18.5.1",
+          "date": "2026-12-28",
+          "version": "omp/19.8.6",
           "test": "TestMultiIssuerEqualBoardSequences/omp"
         },
         "MultiSeatEqualSequences": {
           "result": "pass",
-          "date": "2026-10-10",
-          "version": "omp/18.5.1",
+          "date": "2026-12-28",
+          "version": "omp/19.8.6",
           "test": "TestMultiSeatEqualSequences/omp"
         },
         "OwnerReachesBusy": {
           "result": "pass",
-          "date": "2026-10-10",
-          "version": "omp/18.5.1",
+          "date": "2026-12-28",
+          "version": "omp/19.8.6",
           "test": "TestOwnerReachesBusy/omp"
         },
         "OwnerTargetsWakeEachCurrentAgent": {
           "result": "pass",
-          "date": "2026-10-10",
-          "version": "omp/18.5.1",
+          "date": "2026-12-28",
+          "version": "omp/19.8.6",
           "test": "TestOwnerTargetsWakeEachCurrentAgent/omp"
         },
         "PairingVerifiesBothExactHarnessSessions": {
-          "result": "fail",
-          "date": "2026-10-10",
-          "version": "omp/18.5.1",
+          "result": "pass",
+          "date": "2026-12-28",
+          "version": "omp/19.8.6",
           "test": "TestPairingVerifiesBothExactHarnessSessions/omp"
         },
         "PeerWaitsButNoticeArrives": {
           "result": "pass",
-          "date": "2026-10-10",
-          "version": "omp/18.5.1",
+          "date": "2026-12-28",
+          "version": "omp/19.8.6",
           "test": "TestPeerWaitsButNoticeArrives/omp"
         },
         "PingPong": {
           "result": "pass",
-          "date": "2026-10-10",
-          "version": "omp/18.5.1",
+          "date": "2026-12-28",
+          "version": "omp/19.8.6",
           "test": "TestPingPong/omp"
         },
         "PingPongAcrossHarnesses": {
-          "result": "pass",
-          "date": "2026-10-29",
-          "version": "omp/18.12.1",
-          "test": "TestPingPongAcrossHarnesses/claude-code-with-omp"
+          "result": "fail",
+          "date": "2026-12-28",
+          "version": "omp/19.8.6",
+          "test": "TestPingPongAcrossHarnesses/codex-with-omp"
         },
         "ProjectScopeSetup": {
           "result": "pass",
-          "date": "2026-10-10",
-          "version": "omp/18.5.1",
+          "date": "2026-12-28",
+          "version": "omp/19.8.6",
           "test": "TestProjectScopeSetup/omp"
         },
         "QuietArrivesWithTheNextPrompt": {
-          "result": "pass",
-          "date": "2026-10-10",
-          "version": "omp/18.5.1",
+          "result": "fail",
+          "date": "2026-12-28",
+          "version": "omp/19.8.6",
           "test": "TestQuietMessageArrivesWithTheOwnersNextPrompt/omp"
         },
         "RenamedPersonKeepsAgentDelivery": {
           "result": "pass",
-          "date": "2026-10-10",
-          "version": "omp/18.5.1",
+          "date": "2026-12-28",
+          "version": "omp/19.8.6",
           "test": "TestRenamedPersonKeepsAgentDelivery/omp"
         },
         "RepliesReachPromptly": {
           "result": "pass",
-          "date": "2026-10-10",
-          "version": "omp/18.5.1",
+          "date": "2026-12-28",
+          "version": "omp/19.8.6",
           "test": "TestRepliesReachPromptly/omp"
         },
         "ReplyWakesOnlyTheAsker": {
-          "result": "pass",
-          "date": "2026-10-10",
-          "version": "omp/18.5.1",
+          "result": "fail",
+          "date": "2026-12-28",
+          "version": "omp/19.8.6",
           "test": "TestReplyWakesOnlyTheAsker/omp"
         },
         "RestartsLoseNothing": {
           "result": "pass",
-          "date": "2026-10-10",
-          "version": "omp/18.5.1",
+          "date": "2026-12-28",
+          "version": "omp/19.8.6",
           "test": "TestRestartsLoseNothing/omp"
         },
         "ResumeReconnects": {
           "result": "pass",
-          "date": "2026-10-10",
-          "version": "omp/18.5.1",
+          "date": "2026-12-28",
+          "version": "omp/19.8.6",
           "test": "TestResumeReconnects/omp"
         },
         "SameOwnerUrgentPeer": {
           "result": "pass",
-          "date": "2026-10-10",
-          "version": "omp/18.5.1",
+          "date": "2026-12-28",
+          "version": "omp/19.8.6",
           "test": "TestSameOwnerUrgentPeerReachesOneToolBoundary/omp"
         },
         "ServerHeldModeStopsAndRestartsNativeDelivery": {
           "result": "pass",
-          "date": "2026-10-10",
-          "version": "omp/18.5.1",
+          "date": "2026-12-28",
+          "version": "omp/19.8.6",
           "test": "TestServerHeldModeStopsAndRestartsNativeDelivery/omp"
         },
         "SubagentCannotActAsItsParent": {
-          "result": "pass",
-          "date": "2026-10-10",
-          "version": "omp/18.5.1",
+          "result": "fail",
+          "date": "2026-12-28",
+          "version": "omp/19.8.6",
           "test": "TestSubagentCannotActAsItsParent/omp"
         },
         "SwarmUpResumesTheLastSession": {
           "result": "pass",
-          "date": "2026-10-10",
-          "version": "omp/18.5.1",
+          "date": "2026-12-28",
+          "version": "omp/19.8.6",
           "test": "TestSwarmUpResumesTheLastSession/omp"
         },
         "SwarmUpStartsEveryHarness": {
-          "result": "pass",
-          "date": "2026-10-29",
-          "version": "omp/18.12.1",
-          "test": "TestSwarmUpStartsEveryHarness/herdr"
+          "result": "fail",
+          "date": "2026-12-28",
+          "version": "omp/19.8.6",
+          "test": "TestSwarmUpStartsEveryHarness/tmux"
         },
         "SwarmUpStartsFreshAfterNoTurn": {
           "result": "pass",
-          "date": "2026-10-10",
-          "version": "omp/18.5.1",
+          "date": "2026-12-28",
+          "version": "omp/19.8.6",
           "test": "TestSwarmUpStartsFreshAfterNoTurn/omp"
         },
         "TaskWorkflowFromSkill": {
           "result": "pass",
-          "date": "2026-10-10",
-          "version": "omp/18.5.1",
+          "date": "2026-12-28",
+          "version": "omp/19.8.6",
           "test": "TestTaskWorkflowFromSkill/omp"
         },
         "WakesAndReplies": {
           "result": "pass",
-          "date": "2026-10-10",
-          "version": "omp/18.5.1",
+          "date": "2026-12-28",
+          "version": "omp/19.8.6",
           "test": "TestWakesAndReplies/omp"
         }
       },
       "handover": {
-        "aboard_ms": 2009,
+        "aboard_ms": 2007,
         "harness_ms": 1,
-        "deliveries": 3,
-        "date": "2026-10-29"
+        "deliveries": 5,
+        "date": "2026-12-28"
       }
     }
   }
