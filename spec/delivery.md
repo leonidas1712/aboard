@@ -90,7 +90,8 @@ more specific one. For the reverse, a Claude Code started inside a Codex command
 session-start hook writes `unset CODEX_THREAD_ID` (each variable of `yields_to` that is
 another harness's session variable and is set) into the environment file, since it can
 only come from an outer session. Claude Code and omp yield to agy's
-`ANTIGRAVITY_CONVERSATION_ID` for the same reason, and agy goes before Codex.
+`ANTIGRAVITY_CONVERSATION_ID` for the same reason, and agy goes before Codex. When both Codex's and agy's variables are set, the process the
+command runs under decides, where it can be read.
 
 **Subagents** (`subagent_identity`): a subagent runs its commands in its parent's
 session and inherits the parent's variables, so without a mark its `aboard` commands act
@@ -620,15 +621,15 @@ the conversation (`ANTIGRAVITY_LS_ADDRESS`, `ANTIGRAVITY_CSRF_TOKEN`). agy sets 
 its agent's commands and never for hooks. So each `aboard` command run in a conversation
 records them, with agy's process id and start time, in
 `agy-endpoints/<conversation>.json` in the state folder: mode 0600 in a folder of mode
-0700, loopback addresses only, written whole or not at all. The token goes only to the
+0700, loopback addresses only, written whole or not at all. A sub-agent's command records nothing. The token goes only to the
 `agy` process the daemon starts, in its environment, and never into a log, the control
 protocol, the delivery journal or a request to a server. Records of processes that have
 gone are deleted.
 
 | `send-message` | The daemon |
 | --- | --- |
-| Succeeds | Confirms the bundle |
-| No record, or the address refuses or rejects the token | Drops the record, keeps the messages, and tries again |
+| Names the conversation as the recipient | Confirms the bundle |
+| No record, its agy process has gone, or the address refuses or rejects the token | Drops the record, keeps the messages, and tries again |
 | `NotFound` | Stops delivery to the session (`target_absent`) |
 
 A resumed conversation has a new address. While a session with an agent has no record for

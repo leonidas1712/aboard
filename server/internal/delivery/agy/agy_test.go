@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/leonidas1712/aboard/server/internal/delivery"
@@ -42,7 +43,7 @@ func TestHandReadsAgysErrors(t *testing.T) {
 				t.Fatal(err)
 			}
 			a := &agy.Adapter{}
-			a.UseState(state)
+			a.UseState(state, alive)
 			confirmed, err := a.Hand(context.Background(), delivery.Handover{SessionID: tc.id, Bundle: "hello"})
 			if confirmed || !errors.Is(err, tc.want) {
 				t.Fatalf("Hand = %v, %v; want %v", confirmed, err, tc.want)
@@ -54,11 +55,55 @@ func TestHandReadsAgysErrors(t *testing.T) {
 	}
 	t.Run("no address recorded", func(t *testing.T) {
 		a := &agy.Adapter{}
-		a.UseState(t.TempDir())
+		a.UseState(t.TempDir(), alive)
 		if _, err := a.Hand(context.Background(), delivery.Handover{SessionID: conversation, Bundle: "hello"}); !errors.Is(err, delivery.ErrBusy) {
 			t.Fatalf("Hand = %v, want ErrBusy", err)
 		}
 	})
+}
+
+// Once an agy process has gone, another program may listen where it did, so nothing is
+// sent there.
+func TestNothingIsSentToAnAgyThatHasGone(t *testing.T) {
+	bin := t.TempDir()
+	called := filepath.Join(bin, "called")
+	if err := os.WriteFile(filepath.Join(bin, "agy"), []byte("#!/bin/sh\ntouch "+called+"\n"), 0o700); err != nil { //nolint:gosec // a test program
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	state := t.TempDir()
+	if err := agy.EndpointsIn(state).Put(conversation, agy.Endpoint{Address: "localhost:4000", Token: "t"}, alive); err != nil {
+		t.Fatal(err)
+	}
+	a := &agy.Adapter{}
+	a.UseState(state, func(delivery.Process) bool { return false })
+	if _, err := a.Hand(context.Background(), delivery.Handover{SessionID: conversation, Bundle: "hello"}); !errors.Is(err, delivery.ErrBusy) {
+		t.Fatalf("Hand = %v, want ErrBusy", err)
+	}
+	if _, err := os.Stat(called); err == nil {
+		t.Fatal("agy ran although its process had gone")
+	}
+}
+
+// Only agy's own yes confirms a message, and its error text stays out of our errors.
+func TestHandTrustsOnlyAClearAnswer(t *testing.T) {
+	bin := t.TempDir()
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	state := t.TempDir()
+	if err := agy.EndpointsIn(state).Put(conversation, agy.Endpoint{Address: "localhost:4000", Token: "t"}, alive); err != nil {
+		t.Fatal(err)
+	}
+	a := &agy.Adapter{}
+	a.UseState(state, alive)
+	for _, answer := range []string{`{}`, `null`, `{"response":{"sendMessage":{"recipientId":"another"}}}`, `{"error":"SECRET"}`, `{"error":"code = Internal SECRET"}`} {
+		if err := os.WriteFile(filepath.Join(bin, "agy"), []byte("#!/bin/sh\necho '"+answer+"'\n"), 0o700); err != nil { //nolint:gosec // a test program
+			t.Fatal(err)
+		}
+		confirmed, err := a.Hand(context.Background(), delivery.Handover{SessionID: conversation, Bundle: "hello"})
+		if confirmed || err == nil || strings.Contains(err.Error(), "SECRET") {
+			t.Errorf("answer %s: Hand = %v, %v", answer, confirmed, err)
+		}
+	}
 }
 
 // The recorded token is private to the person, and messages never leave the machine.

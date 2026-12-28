@@ -239,8 +239,8 @@ func (a *app) planUninstall(m installManifest) ([]uninstallFile, error) {
 			}
 		case "permissions":
 			if it, ok := a.sharedRule(c.harness, c.scope); ok {
-				if c.rec != nil && !c.rec.AllowAdded {
-					continue // the person's own rule
+				if c.rec == nil || !c.rec.AllowAdded {
+					continue // the person's own rule, as far as Aboard knows
 				}
 				out, changed, empty, err := removeSharedRule(data, it.Rule)
 				if err != nil {

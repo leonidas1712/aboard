@@ -30,7 +30,8 @@ type Adapter interface {
 // under the machine's private state folder.
 type StateAdapter interface {
 	Adapter
-	UseState(dir string)
+	// UseState names that folder, and how to tell whether a recorded process still runs.
+	UseState(dir string, alive func(Process) bool)
 }
 
 // Class records the admitted payload or the explicit receipt path, never rendered text.

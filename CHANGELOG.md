@@ -20,8 +20,9 @@ publishes a version's section as its release notes. How releases are cut is in
 - `spec/cli.yaml`: `agy` joins the harness names in the output of `init`, `uninstall`
   and `status`. Scripts that list the names see one more. Additive.
 - `spec/harness-profile.schema.json`: the hooks format `named-json`, the allow-rule format
-  `json`, the subagent field `rootConversationId`, and `{prompt}` inside a longer
-  argument. Harness adapters only. Additive.
+  `json`, the subagent field `rootConversationId`, `sandbox_probe` for a harness whose
+  sandbox sets no variable, and `{prompt}` inside a longer argument. Harness adapters
+  only. Additive.
 - `spec/delivery.md`: how messages reach agy, and the state folder's `agy-endpoints/`.
   The control protocol is unchanged.
 

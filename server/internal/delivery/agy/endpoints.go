@@ -37,11 +37,18 @@ func (e Endpoints) path(session string) string { return filepath.Join(e.dir, ses
 
 // Get returns a conversation's recorded address.
 func (e Endpoints) Get(session string) (Endpoint, bool) {
-	var ep Endpoint
 	if e.dir == "" || !conversationID.MatchString(session) {
+		return Endpoint{}, false
+	}
+	return read(e.path(session))
+}
+
+func read(path string) (Endpoint, bool) {
+	var ep Endpoint
+	if info, err := os.Lstat(path); err != nil || !info.Mode().IsRegular() {
 		return ep, false
 	}
-	raw, err := os.ReadFile(e.path(session))
+	raw, err := os.ReadFile(filepath.Clean(path))
 	if err != nil || json.Unmarshal(raw, &ep) != nil || !local(ep.Address) || ep.Token == "" {
 		return Endpoint{}, false
 	}
@@ -64,6 +71,9 @@ func (e Endpoints) Put(session string, ep Endpoint, alive func(delivery.Process)
 	}
 	if err := os.MkdirAll(e.dir, 0o700); err != nil {
 		return fmt.Errorf("create the folder for agy addresses: %w", err)
+	}
+	if info, err := os.Lstat(e.dir); err != nil || !info.IsDir() || info.Mode().Perm() != 0o700 {
+		return fmt.Errorf("%s must be a folder only you can read", e.dir)
 	}
 	e.sweep(alive)
 	raw, err := json.Marshal(ep)
@@ -92,7 +102,25 @@ func (e Endpoints) Put(session string, ep Endpoint, alive func(delivery.Process)
 // Forget drops a conversation's address if it is still ep.
 func (e Endpoints) Forget(session string, ep Endpoint) {
 	if have, ok := e.Get(session); ok && have == ep {
-		_ = os.Remove(e.path(session))
+		e.drop(e.path(session), ep)
+	}
+}
+
+// drop removes a record of ep. A command may record a newer address at any moment, so
+// the file is moved away first, and put back if it turns out to be another record and
+// no newer one has taken its place.
+func (e Endpoints) drop(path string, ep Endpoint) {
+	tmp, err := os.MkdirTemp(e.dir, ".gone-*")
+	if err != nil {
+		return
+	}
+	defer func() { _ = os.RemoveAll(tmp) }()
+	moved := filepath.Join(tmp, "record")
+	if os.Rename(path, moved) != nil {
+		return
+	}
+	if have, ok := read(moved); !ok || have != ep {
+		_ = os.Link(moved, path) // fails when a newer record is there
 	}
 }
 
@@ -100,8 +128,8 @@ func (e Endpoints) sweep(alive func(delivery.Process) bool) {
 	files, _ := filepath.Glob(filepath.Join(e.dir, "*.json"))
 	for _, f := range files {
 		session := strings.TrimSuffix(filepath.Base(f), ".json")
-		if ep, ok := e.Get(session); !ok || !alive(ep.Process) {
-			_ = os.Remove(f)
+		if ep, ok := e.Get(session); ok && !alive(ep.Process) {
+			e.drop(f, ep)
 		}
 	}
 }

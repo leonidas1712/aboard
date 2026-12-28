@@ -26,6 +26,7 @@ type Profile struct {
 		MinVersion string `yaml:"min_version"`
 	} `yaml:"checks"`
 	SandboxEnv        []string `yaml:"sandbox_env"`
+	SandboxProbe      bool     `yaml:"sandbox_probe"`
 	SandboxNetworkEnv []string `yaml:"sandbox_network_env"`
 	SandboxFix        string   `yaml:"sandbox_fix"`
 	SessionEnv        []string `yaml:"session_env"`

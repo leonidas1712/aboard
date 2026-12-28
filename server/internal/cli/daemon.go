@@ -108,7 +108,7 @@ func runDaemon(ctx context.Context, a *app, args []string) error {
 	for _, h := range a.registry() {
 		if ad := h.Adapter(version); ad != nil {
 			if s, ok := ad.(delivery.StateAdapter); ok {
-				s.UseState(p.state)
+				s.UseState(p.state, proctable.Table{}.Alive)
 			}
 			adapters = append(adapters, ad)
 		}
@@ -495,7 +495,9 @@ func daemonEnvironment(env []string) []string {
 	out := make([]string, 0, len(env))
 	for _, value := range env {
 		name, _, _ := strings.Cut(value, "=")
-		if name == "CODEX_HOME" || name == "CLAUDE_CONFIG_DIR" || strings.HasPrefix(name, "ORCA_") {
+		if name == "CODEX_HOME" || name == "CLAUDE_CONFIG_DIR" || strings.HasPrefix(name, "ORCA_") ||
+			// They name one agy conversation and hold its token.
+			strings.HasPrefix(name, "ANTIGRAVITY_") {
 			continue
 		}
 		out = append(out, value)

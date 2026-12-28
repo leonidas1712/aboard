@@ -4,7 +4,7 @@ codex: not chosen
 omp, in this project:
   create    ~/project/.omp/skills/aboard/SKILL.md (skill)
   create    ~/project/.omp/extensions/aboard.ts (file)
-agy: not chosen
+agy: not found on this machine
 Run aboard init --yes --scope project --harness omp to make these changes.
 ==== aboard init --yes --harness omp --scope project --json ====
 {
@@ -41,7 +41,7 @@ Run aboard init --yes --scope project --harness omp to make these changes.
     },
     {
       "name": "agy",
-      "detected": true,
+      "detected": false,
       "changes": []
     }
   ]
@@ -52,7 +52,7 @@ codex: not chosen
 omp, in this project:
   unchanged ~/project/.omp/skills/aboard/SKILL.md (skill)
   unchanged ~/project/.omp/extensions/aboard.ts (file)
-agy: not chosen
+agy: not found on this machine
 Nothing to change.
 ==== file project/.omp/extensions/aboard.ts ====
 (adapters/omp/aboard.ts as built into aboard, byte for byte, with these lines filled in)
@@ -146,10 +146,10 @@ Setup:  omp in this project
     "name": "omp_extension"
   },
   {
-    "code": "agy_hooks_missing",
-    "fix": "run aboard init",
-    "level": "error",
-    "message": "agy: Aboard isn't set up",
+    "code": "agy_not_installed",
+    "fix": "install Antigravity, or ignore this if you don't use it",
+    "level": "warning",
+    "message": "agy: not installed",
     "name": "agy_hooks"
   },
   {

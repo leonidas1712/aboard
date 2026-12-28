@@ -1,19 +1,50 @@
 package cli
 
-import "context"
+import (
+	"context"
+	"time"
+)
 
 // sandboxed reports the harness whose sandbox this command runs in, if any, from the
 // variables its profile lists. A daemon started there would inherit the sandbox and
 // couldn't reach the harness.
 func (a *app) sandboxed() (harness, fix string, ok bool) {
-	return a.registry().Sandboxed(a.henv())
+	if harness, fix, ok = a.registry().Sandboxed(a.henv()); ok {
+		return harness, fix, true
+	}
+	harness, ok = a.sandboxProbed()
+	return harness, "", ok
 }
 
 // networkBlocked reports the harness whose sandbox this command runs in when that
 // sandbox blocks network access, as Codex's does by default: then neither the server's
 // address nor the daemon's socket can be reached from there, running or not.
 func (a *app) networkBlocked() (harness string, ok bool) {
-	return a.registry().NetworkBlocked(a.henv())
+	if harness, ok = a.registry().NetworkBlocked(a.henv()); ok {
+		return harness, true
+	}
+	return a.sandboxProbed()
+}
+
+// sandboxProbed reports the harness whose session this command runs in when that harness
+// marks its sandbox with no variable and this process can't even connect to itself.
+//
+//nolint:contextcheck // a quick local check with its own time limit, run once per command
+func (a *app) sandboxProbed() (harness string, ok bool) {
+	if a.probedSandbox == nil {
+		name := ""
+		if key, ok := a.registry().RootSession(a.henv()); ok {
+			if h, ok := a.registry().Get(key.Harness); ok && h.Profile().SandboxProbe {
+				ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+				defer cancel()
+				if sandboxNetworkProbe(ctx, a.env.Getenv) != nil {
+					name = h.Profile().Name
+				}
+			}
+		}
+		a.probedSandbox = &name
+	}
+	return *a.probedSandbox, *a.probedSandbox != ""
 }
 
 // allowFix is how to let a harness run aboard commands outside its sandbox.

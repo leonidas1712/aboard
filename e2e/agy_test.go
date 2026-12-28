@@ -72,6 +72,15 @@ func (e *env) fakeAgySent(id string) []string {
 	return out
 }
 
+// installAgy puts the fake agy on the PATH. Other tests run on a machine without agy.
+func (e *env) installAgy() {
+	for i, kv := range e.vars {
+		if path, ok := strings.CutPrefix(kv, "PATH="); ok {
+			e.vars[i] = "PATH=" + filepath.Join(filepath.Dir(fakeBin), "fakeagy") + string(os.PathListSeparator) + path
+		}
+	}
+}
+
 func agyProfile(t *testing.T) support.Profile {
 	t.Helper()
 	all, err := support.Profiles()
@@ -136,6 +145,28 @@ func TestAgyConversationIsReachedAgainAtItsNewAddress(t *testing.T) {
 	for _, name := range []string{"daemon.log", "delivery.db", "delivery.db-wal"} {
 		if raw, err := os.ReadFile(filepath.Join(e.home, "aboard", "state", name)); err == nil && strings.Contains(string(raw), token) {
 			t.Errorf("%s holds agy's token", name)
+		}
+	}
+}
+
+// agy sets no variable in its sandbox, so a command that can't connect even to this
+// machine says the sandbox is why, at once, and how to run it outside.
+func TestAgySandboxIsNamedWithoutAVariable(t *testing.T) {
+	t.Parallel()
+	p := agyProfile(t)
+	e := kitEnv(t, p)
+	s := e.kitStart(p, kitID(), "startup", nil)
+	kitPair(t, e, s)
+	r := e.exec(append(slices.Clone(s.vars), "ABOARD_E2E_DENY_LOOPBACK=1"), "", "daemon", "start", "--json")
+	if r.code != 0 {
+		t.Fatalf("a running daemon needs no start, in a sandbox or out of it\n%s", r)
+	}
+	// Another home has no server or daemon that answers, as the sandbox makes it look.
+	vars := append(slices.Clone(s.vars), "ABOARD_E2E_DENY_LOOPBACK=1", "ABOARD_HOME="+t.TempDir(), "ABOARD_LOCAL_ADDR=127.0.0.1:1")
+	for _, args := range [][]string{{"daemon", "start", "--json"}, {"up", "--json"}} {
+		r := e.exec(vars, "", args...)
+		if r.code == 0 || !strings.Contains(r.stdout+r.stderr, "sandbox_blocks_network") {
+			t.Fatalf("aboard %s in agy's sandbox should name the sandbox\n%s", strings.Join(args, " "), r)
 		}
 	}
 }

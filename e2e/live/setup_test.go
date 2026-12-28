@@ -112,6 +112,9 @@ func invitedSetupProof(t *testing.T, name string, held, wakeOnly bool) {
 			if err != nil || json.Unmarshal(data, &waiting) != nil {
 				return false
 			}
+			if waiting.Error.Code == "sandbox_blocks_network" {
+				return false // the agent runs it again outside its sandbox, as the error says
+			}
 			if waiting.Error.Code != "" {
 				t.Fatalf("initial newcomer setup refused: code=%s hint=%s", waiting.Error.Code, waiting.Error.Hint)
 			}

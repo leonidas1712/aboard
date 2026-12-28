@@ -51,8 +51,8 @@ is one. After you resume a conversation, aboard's hook asks the agent to run
 | `PreInvocation` | `hook agy tool` | 30 s | After a tool call: adds eligible messages |
 | `Stop` | `hook agy stop` | 10 s | Marks the turn ended |
 
-agy's sandbox refuses to run `aboard` at all ("operation not permitted"), so the agent
-asks to run it outside. The rule `command(aboard)` lets it, without a question, for
+agy's sandbox either refuses to run `aboard` ("operation not permitted") or gives it no
+network (`sandbox_blocks_network`), so the agent asks to run it outside. The rule `command(aboard)` lets it, without a question, for
 commands that start with `aboard` and nothing else. agy has no permission file for one
 project, so `aboard init --scope project` doesn't add the rule: run
 `aboard init --allow-commands` for every project, or approve `aboard` when agy asks.
@@ -132,7 +132,7 @@ job exits 0, so it never blocks the conversation, and prints one line starting
 | Seen | Cause | Fix |
 | --- | --- | --- |
 | `agy_hooks_missing` | The hooks aren't installed | `aboard init --yes`, then restart agy |
-| `aboard` fails with "operation not permitted" in agy | agy's sandbox refused it | `aboard init --yes --allow-commands` |
+| `sandbox_blocks_network`, or `aboard` fails with "operation not permitted" | agy's sandbox refused it | `aboard init --yes --allow-commands` |
 | Messages wait until you type, after resuming | No `aboard` command has run in this agy process yet | Have the agent run `aboard status` |
 | The daemon stopped delivering: the conversation is gone | agy no longer knows the conversation | Open it with `agy --conversation <id>`, then run `aboard resume` in it |
 

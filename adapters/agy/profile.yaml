@@ -18,6 +18,10 @@ checks:
 # agy sets these for every command the agent runs. ANTIGRAVITY_AGENT alone also marks one.
 session_env: [ANTIGRAVITY_CONVERSATION_ID, ANTIGRAVITY_AGENT]
 
+# agy's sandbox blocks the network, this machine included, and sets no variable that says
+# so.
+sandbox_probe: true
+
 # No config_dir: agy reads ~/.gemini and has no variable that moves it, only a flag
 # (--gemini_dir), so a development sandbox can't isolate it.
 

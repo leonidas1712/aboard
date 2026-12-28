@@ -53,6 +53,10 @@
       "type": "array",
       "items": { "type": "string" }
     },
+    "sandbox_probe": {
+      "description": "True when the harness runs commands in a sandbox that blocks network access but sets no variable there. A command run in one of its sessions then tries a connection to this machine to tell, and fails with sandbox_blocks_network when even that is refused.",
+      "type": "boolean"
+    },
     "sandbox_fix": {
       "description": "How the person gets the delivery daemon started outside the sandbox, completing \"Either …, so its session-start hook starts the daemon outside the sandbox\".",
       "type": "string"

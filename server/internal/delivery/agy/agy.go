@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/leonidas1712/aboard/server/internal/delivery"
@@ -27,12 +28,19 @@ const Name = "agy"
 type Adapter struct {
 	// Endpoints is where the addresses of the running conversations are recorded.
 	Endpoints Endpoints
+	alive     func(delivery.Process) bool
 }
 
 var _ delivery.StateAdapter = (*Adapter)(nil)
 
 // UseState has the adapter read the addresses recorded under the machine's state folder.
-func (a *Adapter) UseState(dir string) { a.Endpoints = EndpointsIn(dir) }
+func (a *Adapter) UseState(dir string, alive func(delivery.Process) bool) {
+	a.Endpoints, a.alive = EndpointsIn(dir), alive
+}
+
+// errorCode is the code agy's answer names, the only part of its error that is reported:
+// the rest is another program's text.
+var errorCode = regexp.MustCompile(`\bcode = ([A-Za-z]+)\b`)
 
 // Harness returns "agy".
 func (*Adapter) Harness() string { return Name }
@@ -56,6 +64,11 @@ func (a *Adapter) Hand(ctx context.Context, h delivery.Handover) (bool, error) {
 	if !ok {
 		return false, fmt.Errorf("%w: no address recorded for the conversation", delivery.ErrBusy)
 	}
+	if !a.alive(ep.Process) {
+		// Another program may have its port by now.
+		a.Endpoints.Forget(h.SessionID, ep)
+		return false, fmt.Errorf("%w: the agy process with the conversation's address has gone", delivery.ErrBusy)
+	}
 	path, err := exec.LookPath("agy")
 	if err != nil {
 		return false, fmt.Errorf("agy agentapi: %w", err)
@@ -66,24 +79,35 @@ func (a *Adapter) Hand(ctx context.Context, h delivery.Handover) (bool, error) {
 	cmd.Stdout, cmd.Stderr = &stdout, io.Discard
 	runErr := cmd.Run()
 	var answer struct {
-		Error string `json:"error"`
+		Error    string `json:"error"`
+		Response struct {
+			SendMessage struct {
+				RecipientID string `json:"recipientId"`
+			} `json:"sendMessage"`
+		} `json:"response"`
 	}
 	parseErr := json.Unmarshal(stdout.Bytes(), &answer)
+	code := "no error code"
+	if m := errorCode.FindStringSubmatch(answer.Error); m != nil {
+		code = m[1]
+	}
 	switch {
 	case ctx.Err() != nil:
 		return false, fmt.Errorf("agy agentapi send-message: %w", ctx.Err())
-	case strings.Contains(answer.Error, "code = Unavailable"), strings.Contains(answer.Error, "code = Unauthenticated"):
-		// The process that had this address has gone, or another took its port.
+	case code == "Unavailable", code == "Unauthenticated":
+		// The process has another address by now.
 		a.Endpoints.Forget(h.SessionID, ep)
-		return false, fmt.Errorf("%w: %s", delivery.ErrBusy, answer.Error)
-	case strings.Contains(answer.Error, "code = NotFound"):
-		return false, fmt.Errorf("%w: %s", delivery.ErrTargetAbsent, answer.Error)
+		return false, fmt.Errorf("%w: agy answered %s", delivery.ErrBusy, code)
+	case code == "NotFound":
+		return false, fmt.Errorf("%w: agy answered NotFound", delivery.ErrTargetAbsent)
 	case answer.Error != "":
-		return false, fmt.Errorf("agy agentapi send-message: %s", answer.Error)
+		return false, fmt.Errorf("agy agentapi send-message: %s", code)
 	case runErr != nil:
 		return false, fmt.Errorf("agy agentapi send-message: %w", runErr)
 	case parseErr != nil:
 		return false, errors.New("agy agentapi send-message: the answer isn't JSON")
+	case answer.Response.SendMessage.RecipientID != h.SessionID:
+		return false, errors.New("agy agentapi send-message: the answer doesn't say the conversation took it")
 	}
 	return true, nil
 }

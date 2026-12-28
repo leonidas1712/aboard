@@ -89,15 +89,13 @@ func (h *Harness) HookContext(text string) any {
 	}{[]step{{message{text}}}}
 }
 
-// NoteSession records the address and token agy gave this command.
+// NoteSession records the address and token agy gave this command, unless a sub-agent
+// runs it.
 func (h *Harness) NoteSession(e harness.Env, dir string, proc delivery.Process, alive func(delivery.Process) bool) error {
 	id := h.Profile().Identity
-	session := strings.TrimSpace(e.Getenv(id.RootEnv))
-	if session == "" {
-		session = strings.TrimSpace(e.Getenv(id.Env))
-	}
+	session, root := strings.TrimSpace(e.Getenv(id.Env)), strings.TrimSpace(e.Getenv(id.RootEnv))
 	address := e.Getenv(deliveryagy.AddressEnv)
-	if session == "" || address == "" {
+	if session == "" || address == "" || root != "" && root != session {
 		return nil
 	}
 	return deliveryagy.EndpointsIn(dir).Put(session, deliveryagy.Endpoint{Address: address, Token: e.Getenv(deliveryagy.TokenEnv), Process: proc}, alive)

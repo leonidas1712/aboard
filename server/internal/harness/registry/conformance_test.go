@@ -104,7 +104,7 @@ var adapterFixtures = map[string]func(t *testing.T, h harness.Harness) deliveryt
 				if !ok {
 					t.Fatal("agy's adapter doesn't take the state folder")
 				}
-				sa.UseState(state)
+				sa.UseState(state, func(delivery.Process) bool { return true })
 				return ad
 			},
 			Root: func(t *testing.T) string {

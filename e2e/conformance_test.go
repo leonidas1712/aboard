@@ -193,7 +193,9 @@ func kitEnv(t *testing.T, p support.Profile) *env {
 			t.Fatal(err)
 		}
 	}
-	if _, err := os.Stat(filepath.Join(fakeBin, p.Command)); err != nil {
+	if p.Harness == "agy" {
+		e.installAgy()
+	} else if _, err := os.Stat(filepath.Join(fakeBin, p.Command)); err != nil {
 		bin := filepath.Join(e.home, "kit-bin")
 		v := p.Checks.MinVersion
 		if v == "" {
@@ -1052,8 +1054,9 @@ func kitIdentity(t *testing.T, p support.Profile) {
 		}
 		inner := e.kitStart(o, kitID(), "startup", outer)
 		line := field(t, e.run("invite", "--json").json(t), "join_line").(string)
-		inner.run("join", line, "--name", "nested")
-		if got := field(t, inner.run("status", "--json").json(t), "agent"); got != "nested" {
+		nested := "nested-" + o.Harness
+		inner.run("join", line, "--name", nested)
+		if got := field(t, inner.run("status", "--json").json(t), "agent"); got != nested {
 			t.Errorf("a %s started inside a %s session acts as %v, want its own agent", o.Name, p.Name, got)
 		}
 		if got := field(t, s.run("status", "--json").json(t), "agent"); got != "reviewer" {

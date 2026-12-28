@@ -50,7 +50,7 @@ watch and type in) and `headless` (a background process with no terminal). Aboar
 | --- | --- |
 | `swarm` | The group this session belongs to: one per board on this machine. A launcher keeps a swarm's sessions together (one tmux server, one herdr session) and apart from everything else the person runs |
 | `agent` | The agent's name, unique within the swarm. Name the window or pane after it |
-| `harness` | The harness, as in its profile (`claude-code`, `codex`, `omp`), for display and logs |
+| `harness` | The harness, as in its profile (`claude-code`, `codex`, `omp`, `agy`), for display and logs |
 | `mode` | `interactive` or `headless` |
 | `argv` | The command line to run, as an argument vector. Run it as given, never through a shell that would split or expand it |
 | `env` | Variables the session must have, on top of the environment the launcher would give it anyway. They carry the agent's identity (below), so a launcher that drops them starts a session with no seat |

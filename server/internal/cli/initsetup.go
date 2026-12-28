@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/leonidas1712/aboard/server/internal/delivery"
+	"github.com/leonidas1712/aboard/server/internal/delivery/proctable"
 	"github.com/leonidas1712/aboard/server/internal/harness"
 	"github.com/leonidas1712/aboard/server/internal/harness/registry"
 )
@@ -33,7 +34,29 @@ func (a *app) registry() harness.Set {
 
 // henv is what a harness reads from this command's environment.
 func (a *app) henv() harness.Env {
-	return harness.Env{Getenv: a.env.Getenv, Dir: a.env.Dir}
+	return harness.Env{Getenv: nearestHarness(a.env.Getenv, func() string {
+		p, _ := proctable.Harness()
+		name, _ := proctable.Name(p.PID)
+		return name
+	}), Dir: a.env.Dir}
+}
+
+// nearestHarness hides the variables of an outer harness when both Codex's and agy's are
+// set. Either can start the other, and Codex's app server keeps the variables it started
+// with for every later thread, so they don't say which one runs this command; the
+// process it runs under does.
+func nearestHarness(getenv func(string) string, under func() string) func(string) string {
+	const codex, agy = "CODEX_THREAD_ID", "ANTIGRAVITY_CONVERSATION_ID"
+	if getenv(codex) == "" || getenv(agy) == "" {
+		return getenv
+	}
+	hide := map[string]string{"codex": "ANTIGRAVITY_", "agy": "CODEX_"}[under()]
+	return func(name string) string {
+		if hide != "" && strings.HasPrefix(name, hide) && name != "CODEX_HOME" {
+			return ""
+		}
+		return getenv(name)
+	}
 }
 
 // installEnv is henv with what aboard init writes into the files it installs inside a

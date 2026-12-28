@@ -12,7 +12,7 @@ claude-code, everywhere:
             (Claude Code 2.1.288 doesn't run SessionStart (resume-wait); aboard doctor says what that leaves out)
 codex: not chosen
 omp: not found on this machine
-agy: not chosen
+agy: not found on this machine
 Run aboard init --yes --harness claude-code --allow-commands to make these changes.
 ==== aboard init --yes --harness claude-code --allow-commands --json ====
 {
@@ -52,7 +52,7 @@ Run aboard init --yes --harness claude-code --allow-commands to make these chang
     },
     {
       "name": "agy",
-      "detected": true,
+      "detected": false,
       "changes": []
     }
   ]
@@ -63,7 +63,7 @@ claude-code, everywhere:
   unchanged ~/.claude/settings.json (hooks)
 codex: not chosen
 omp: not found on this machine
-agy: not chosen
+agy: not found on this machine
 Nothing to change.
 ==== file .claude/settings.json ====
 {
@@ -232,10 +232,10 @@ Setup:  claude-code everywhere
     "name": "omp"
   },
   {
-    "code": "agy_hooks_missing",
-    "fix": "run aboard init",
-    "level": "error",
-    "message": "agy: Aboard isn't set up",
+    "code": "agy_not_installed",
+    "fix": "install Antigravity, or ignore this if you don't use it",
+    "level": "warning",
+    "message": "agy: not installed",
     "name": "agy_hooks"
   },
   {

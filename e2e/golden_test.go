@@ -32,6 +32,8 @@ type goldenCase struct {
 	// dirs are folders the person already had, by path under the home directory, such as
 	// omp's agent folder, which makes omp count as installed.
 	dirs []string
+	// agy puts agy on the machine.
+	agy bool
 }
 
 // personSettings and personHooks are a person's own Claude Code settings and Codex
@@ -138,20 +140,23 @@ func TestInitWritesExactlyTheGoldenFiles(t *testing.T) {
 			name: "omp-agent-dir", args: []string{"--harness", "omp"},
 			vars: []string{"PI_CODING_AGENT_DIR={HOME}/omp-agent"}, dirs: []string{"omp-agent"},
 		},
-		{name: "agy-global", args: []string{"--harness", "agy"}},
-		{name: "agy-global-allow", args: []string{"--harness", "agy", "--allow-commands"}},
-		{name: "agy-project-allow", args: []string{"--harness", "agy", "--scope", "project", "--allow-commands"}},
-		{name: "agy-global-seeded-allow", args: []string{"--harness", "agy", "--allow-commands"}, seed: map[string]string{
+		{agy: true, name: "agy-global", args: []string{"--harness", "agy"}},
+		{agy: true, name: "agy-global-allow", args: []string{"--harness", "agy", "--allow-commands"}},
+		{agy: true, name: "agy-project-allow", args: []string{"--harness", "agy", "--scope", "project", "--allow-commands"}},
+		{agy: true, name: "agy-global-seeded-allow", args: []string{"--harness", "agy", "--allow-commands"}, seed: map[string]string{
 			".gemini/config/hooks.json":             personNamedHooks,
 			".gemini/antigravity-cli/settings.json": personAgySettings,
 		}},
-		{name: "all-global-allow", args: []string{"--allow-commands"}, dirs: []string{".omp/agent"}},
+		{agy: true, name: "all-global-allow", args: []string{"--allow-commands"}, dirs: []string{".omp/agent"}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			e := newEnv(t)
 			e.harnessHome()
+			if c.agy {
+				e.installAgy()
+			}
 			for _, v := range c.vars {
 				e.vars = append(e.vars, strings.ReplaceAll(v, "{HOME}", e.home))
 			}
