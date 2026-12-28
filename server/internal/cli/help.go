@@ -148,7 +148,7 @@ func helpText(templates string) []commandHelp {
 		},
 		{
 			Name: "init", Group: groupStart,
-			Summary: "Set up the Aboard skill and delivery for Claude Code, Codex and omp",
+			Summary: "Set up the Aboard skill and delivery for Claude Code, Codex, omp and Antigravity",
 			Usage:   []string{"aboard init [--yes] [--scope global|project] [--harness H[,H]] [--delivery focused|all|humans|off] [--allow-commands] [--json]"},
 			Description: "Installs the Aboard skill, and the delivery hooks or extensions that bring messages into an open session, for each harness found on this machine. " +
 				"Running it again changes only what differs from what this aboard installs, and keeps your own settings and hooks.\n\n" +
@@ -159,7 +159,7 @@ func helpText(templates string) []commandHelp {
 			Flags: []helpFlag{
 				{"--yes", "", "Make the changes without asking."},
 				{"--scope", "global|project", "global (the default) installs in each harness's config folder, for every project; project installs only under this directory."},
-				{"--harness", "H[,H]", "Set up only these harnesses: claude-code, codex, omp. Default: every one found."},
+				{"--harness", "H[,H]", "Set up only these harnesses: claude-code, codex, omp, agy. Default: every one found."},
 				{"--delivery", "focused|all|humans|off", "Set, on this machine, the delivery mode of agents that have none of their own, for servers that don't hold delivery modes; a server that does decides each agent's mode (see aboard delivery). It is a person's choice, so it is refused inside an agent's session."},
 				{"--allow-commands", "", "Let agents run aboard commands without a permission prompt. Codex needs it: its sandbox blocks network access, and the rule lets Codex run aboard, and nothing else, outside it."},
 				flagJSON,

@@ -26,6 +26,13 @@ type Adapter interface {
 	Hand(ctx context.Context, h Handover) (confirmed bool, err error)
 }
 
+// StateAdapter is an adapter that reads what aboard commands record about its sessions
+// under the machine's private state folder.
+type StateAdapter interface {
+	Adapter
+	UseState(dir string)
+}
+
 // Class records the admitted payload or the explicit receipt path, never rendered text.
 type Class string
 

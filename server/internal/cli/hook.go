@@ -17,6 +17,7 @@ import (
 
 	"github.com/leonidas1712/aboard/server/internal/delivery"
 	"github.com/leonidas1712/aboard/server/internal/delivery/control"
+	"github.com/leonidas1712/aboard/server/internal/delivery/proctable"
 	"github.com/leonidas1712/aboard/server/internal/deliverytext"
 	"github.com/leonidas1712/aboard/server/internal/harness"
 )
@@ -54,15 +55,20 @@ func runHook(ctx context.Context, a *app, args []string) error {
 	}
 	started := time.Now()
 	var in harness.HookInput
+	hs, known := a.registry().Get(name)
+	dialect, _ := hs.(harness.HookDialect)
 	data, err := io.ReadAll(io.LimitReader(a.env.Stdin, hookInputLimit))
-	if err == nil {
+	switch {
+	case err != nil:
+	case dialect != nil:
+		in, err = dialect.DecodeHookInput(data)
+	default:
 		err = json.Unmarshal(data, &in)
 	}
 	if err != nil || !sessionIDPattern.MatchString(in.SessionID) {
 		a.hookNote("the hook input has no usable session_id")
 		return hookExit(0)
 	}
-	hs, known := a.registry().Get(name)
 	var call harness.Call
 	if known {
 		call, known = hs.HookCall(event, in)
@@ -76,7 +82,7 @@ func runHook(ctx context.Context, a *app, args []string) error {
 		// session's state belong to the root conversation.
 		return hookExit(0)
 	}
-	h := hookCall{a: a, harness: name, in: in, boot: a.env.Getenv("ABOARD_BOOT"), started: started}
+	h := hookCall{a: a, harness: name, dialect: dialect, in: in, boot: a.env.Getenv("ABOARD_BOOT"), started: started}
 	h.peerBoundary = hs.Profile().HasCapability("midturn-peer") && (name != "codex" || event == "post-tool")
 	var hookErr error
 	switch call.Op {
@@ -102,6 +108,7 @@ func runHook(ctx context.Context, a *app, args []string) error {
 		hookErr = h.tool(ctx)
 	case harness.OpMarkSubagent:
 		hookErr = h.markSubagent()
+	case harness.OpNone:
 	default:
 		return usageError(fmt.Sprintf("%q is not a hook event for %q.", event, name), use)
 	}
@@ -119,6 +126,7 @@ func (a *app) hookNote(msg string) {
 type hookCall struct {
 	a            *app
 	harness      string
+	dialect      harness.HookDialect // nil for the input and output Claude Code and Codex share
 	in           harness.HookInput
 	boot         string
 	started      time.Time
@@ -225,6 +233,15 @@ func (h hookCall) startNote(resp delivery.Response) {
 	default:
 		return
 	}
+	h.printStart(note)
+}
+
+// printStart prints a line at a session's start, which the harness adds to its context.
+func (h hookCall) printStart(note string) {
+	if h.dialect != nil {
+		_ = h.printJSON(h.dialect.HookContext(note))
+		return
+	}
 	_, _ = fmt.Fprintln(h.a.env.Stdout, note)
 }
 
@@ -282,6 +299,9 @@ func (h hookCall) turnStart(ctx context.Context, wake bool) error {
 		return err
 	}
 	text := strings.TrimSpace(resp.Nudge + "\n\n" + resp.Bundle + "\n\n" + added)
+	if note := h.reachNote(ctx); note != "" {
+		text = strings.TrimSpace(note + "\n\n" + text)
+	}
 	if err := h.addContext(text, "UserPromptSubmit"); err != nil {
 		return err
 	}
@@ -293,6 +313,30 @@ func (h hookCall) turnStart(ctx context.Context, wake bool) error {
 		_, _ = h.a.callDaemon(ctx, receipt)
 	}
 	return nil
+}
+
+// reachNote asks the agent to run one aboard command when messages can't reach its idle
+// session: the harness gives the session's address only to commands the agent runs, and
+// none has run since the session was started or resumed.
+func (h hookCall) reachNote(ctx context.Context) string {
+	hs, _ := h.a.registry().Get(h.harness)
+	r, ok := hs.(harness.SessionReacher)
+	if !ok {
+		return ""
+	}
+	p, err := h.a.paths()
+	if err != nil {
+		return ""
+	}
+	proc, ok := proctable.Harness()
+	if !ok || r.Reachable(p.state, h.in.SessionID, proc) {
+		return ""
+	}
+	resp, err := h.call(ctx, delivery.OpAgents)
+	if err != nil || len(resp.Agents) == 0 {
+		return ""
+	}
+	return deliverytext.Unreachable(resp.Agents[0].Name, resp.Agents[0].Board)
 }
 
 // tool adds to a busy turn, at a tool boundary, the owner's messages and a notice of the
@@ -325,6 +369,9 @@ func (h hookCall) addContext(text, fallback string) error {
 	if text == "" {
 		return nil
 	}
+	if h.dialect != nil {
+		return h.printJSON(h.dialect.HookContext(text))
+	}
 	event := h.in.HookEventName
 	if event == "" {
 		event = fallback
@@ -337,6 +384,11 @@ func (h hookCall) addContext(text, fallback string) error {
 	}
 	out.HookSpecificOutput.HookEventName = event
 	out.HookSpecificOutput.AdditionalContext = text
+	return h.printJSON(out)
+}
+
+// printJSON prints a hook's output.
+func (h hookCall) printJSON(out any) error {
 	enc := json.NewEncoder(h.a.env.Stdout)
 	enc.SetEscapeHTML(false)
 	if err := enc.Encode(out); err != nil {

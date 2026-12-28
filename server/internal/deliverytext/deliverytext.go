@@ -488,6 +488,12 @@ func Reopened(name, board, mode string, turnEnd bool) string {
 	return note
 }
 
+// Unreachable asks the agent of a session that messages can't wake to run one command,
+// from which Aboard learns how to reach it.
+func Unreachable(name, board string) string {
+	return fmt.Sprintf("Aboard: this session is %s on %s, but messages can't wake it while it is idle until it runs an aboard command. Run aboard status once, now.", name, board)
+}
+
 // Lost tells a session that started again that another session resumed the agent it
 // filled meanwhile, so it has none now, and how to take the agent back.
 func Lost(name, board string, contexts ...Context) string {

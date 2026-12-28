@@ -81,7 +81,7 @@ var Capabilities = []Capability{
 	}},
 	{ID: "waiting_notice", Label: "Waiting notice", Scenarios: []string{"PeerWaitsButNoticeArrives"}, declare: func(p Profile) (Status, string) {
 		switch {
-		case p.Delivery.WaitingNotice && !p.WaitsForIdle() && p.Has("queue"):
+		case p.Delivery.WaitingNotice && !p.WaitsForIdle() && p.Has("queue") && !p.QueuesWhenIdle():
 			return NotApplicable, "the harness's own queue takes peers' messages as they come, so none wait to be named"
 		case p.Delivery.WaitingNotice:
 			return Supported, ""
@@ -94,7 +94,7 @@ var Capabilities = []Capability{
 		_, wait := p.Hook("wait")
 		_, turnEnd := p.Hook("turn-end")
 		switch {
-		case p.Has("extension"), prompt && end && (wait || turnEnd):
+		case p.Has("extension"), prompt && (end || p.Lifecycle.Liveness == "process") && (wait || turnEnd):
 			return Supported, ""
 		case end:
 			return Partial, "shows connected and disconnected, not working and idle"

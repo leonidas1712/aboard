@@ -49,6 +49,9 @@ type driver struct {
 	// startsAtFirstTurn is true when the harness runs its session-start hook only once
 	// the first prompt is sent, not when it opens.
 	startsAtFirstTurn bool
+	// backgroundsCommands is true when the harness can end its turn while a command the
+	// agent asked to wait for still runs, so a task's end isn't its turn's end.
+	backgroundsCommands bool
 	// stopBackground stops what the harness leaves running after its terminal quits,
 	// for a harness whose sessions outlive the terminal.
 	stopBackground func(l *lab)
@@ -74,6 +77,7 @@ const (
 	defaultClaudeModel = "claude-sonnet-5-5"
 	defaultCodexModel  = "gpt-6.1-sol"
 	defaultOmpModel    = "anthropic/claude-sonnet-5-5"
+	defaultAgyModel    = "gemini-4-hydrogen-low"
 )
 
 // liveModel is the model variable names, else def.
@@ -95,6 +99,9 @@ func codexModel() string { return liveModel("LIVE_CODEX_MODEL", defaultCodexMode
 // to be set up.
 func ompModel() string { return liveModel("LIVE_OMP_MODEL", defaultOmpModel) }
 
+// agyModel is the model the suite runs agy with: LIVE_AGY_MODEL, else a small Gemini.
+func agyModel() string { return liveModel("LIVE_AGY_MODEL", defaultAgyModel) }
+
 // resumeArgv is how the suite resumes the session id in the harness: the profile's
 // interactive.resume, with the suite's own options.
 func (d *driver) resumeArgv(l *lab, id string) []string {
@@ -103,7 +110,7 @@ func (d *driver) resumeArgv(l *lab, id string) []string {
 	}
 	var args []string
 	for _, a := range d.p.Interactive.Resume[1:] {
-		if a == "{prompt}" {
+		if strings.Contains(a, "{prompt}") {
 			continue // the suite resumes with no first prompt
 		}
 		args = append(args, strings.ReplaceAll(a, "{session}", id))
@@ -151,6 +158,8 @@ func newDriver(p support.Profile) *driver {
 		return codexDriver(p)
 	case "omp":
 		return ompDriver(p)
+	case "agy":
+		return agyDriver(p)
 	}
 	return nil
 }

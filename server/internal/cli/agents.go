@@ -156,7 +156,7 @@ func (a *app) ownAgentsGroup(ctx context.Context, srv serverRef, c *client) (own
 			if h, ok := a.registry().Get(m.Location.Harness); ok {
 				words := []string{}
 				for _, arg := range h.Profile().Interactive.Resume {
-					if arg == "{prompt}" {
+					if strings.Contains(arg, "{prompt}") {
 						continue
 					}
 					words = append(words, shellWord(strings.ReplaceAll(arg, "{session}", m.Location.SessionId)))

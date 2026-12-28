@@ -265,6 +265,14 @@ func (a *app) planInit(ctx context.Context, c initChoices, known []harnessSetup,
 					s.otherScope = slices.ContainsFunc(scopes, func(sc string) bool { return sc != c.scope })
 				}
 			case it.Kind == harness.ItemAllowRule && !c.allow, it.Kind == harness.ItemConsent:
+			case it.Kind == harness.ItemAllowRule && it.Path == "" && it.Shared():
+				// The harness has no rules for this scope alone.
+			case it.Shared():
+				ch, err := sharedRuleChange(it)
+				if err != nil {
+					return nil, err
+				}
+				s.Changes = append(s.Changes, ch)
 			case it.Kind == harness.ItemAllowRule && it.Path == "":
 				// The rule goes in the settings file that holds the hooks.
 				if hooksAt < 0 {
@@ -373,6 +381,9 @@ func hooksChange(path, name string, specs []harness.Hook) (fileChange, error) {
 // setting and hook as it was. An Aboard hook already there is updated in place when its
 // command or options differ. changed is false when nothing needs writing.
 func mergeHooks(data []byte, name string, specs []harness.Hook) (out []byte, changed bool, err error) {
+	if len(specs) > 0 && specs[0].Named {
+		return mergeNamedHooks(data, name, specs)
+	}
 	root, err := parseJSONObject(data)
 	if err != nil {
 		return nil, false, err

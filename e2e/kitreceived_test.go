@@ -54,6 +54,9 @@ func kitDeliveredIsRead(t *testing.T, p support.Profile) {
 		writerSays(t, e, "second")
 		w = s.startOp("wait")
 	} else {
+		if p.QueuesWhenIdle() {
+			s.op("prompt", "") // the woken turn's own start, which the harness's hook reports
+		}
 		w = s.idle()
 		writerSays(t, e, "second")
 	}

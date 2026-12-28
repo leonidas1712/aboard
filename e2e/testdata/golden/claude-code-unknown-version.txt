@@ -9,6 +9,7 @@ claude-code, everywhere:
             (couldn't read Claude Code's version, so left out Stop, SessionStart (resume-wait) and PreToolUse, which older versions don't run; aboard doctor says more)
 codex: not chosen
 omp: not found on this machine
+agy: not chosen
 Run aboard init --yes --harness claude-code to make these changes.
 ==== aboard init --yes --harness claude-code --json ====
 {
@@ -42,6 +43,11 @@ Run aboard init --yes --harness claude-code to make these changes.
       "name": "omp",
       "detected": false,
       "changes": []
+    },
+    {
+      "name": "agy",
+      "detected": true,
+      "changes": []
     }
   ]
 }
@@ -51,6 +57,7 @@ claude-code, everywhere:
   unchanged ~/.claude/settings.json (hooks)
 codex: not chosen
 omp: not found on this machine
+agy: not chosen
 Nothing to change.
 ==== file .claude/settings.json ====
 {
@@ -187,6 +194,13 @@ Setup:  claude-code everywhere
     "level": "warning",
     "message": "omp: not installed",
     "name": "omp"
+  },
+  {
+    "code": "agy_hooks_missing",
+    "fix": "run aboard init",
+    "level": "error",
+    "message": "agy: Aboard isn't set up",
+    "name": "agy_hooks"
   },
   {
     "code": null,

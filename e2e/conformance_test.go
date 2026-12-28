@@ -35,12 +35,24 @@ type kitFake struct {
 	// queued returns the bundles the harness's own queue took for a session, in order,
 	// for a harness that delivers through a queue.
 	queued func(e *env, sessionID string) []string
+	// env is what the harness gives every command, but no hook, besides its session's id.
+	env []string
+	// input is a hook's input and context the text its output adds to the turn, for a
+	// harness that doesn't use the ones Claude Code and Codex share.
+	input   func(id string, h support.Hook, extra string) string
+	context func(t *testing.T, stdout string) string
 }
 
 // kitFakes are the fakes of the harnesses that need one. A harness whose delivery waits
 // for an idle hook needs none: the hook is aboard's own. A new harness that delivers
 // another way adds its fake here, and its command to e2e/ (as e2e/fakecodex).
 var kitFakes = map[string]kitFake{
+	"agy": {
+		queued:  func(e *env, id string) []string { return e.fakeAgySent(id) },
+		env:     []string{"ANTIGRAVITY_LS_ADDRESS=localhost:4000", "ANTIGRAVITY_CSRF_TOKEN=fake-agy-token"},
+		input:   agyInput,
+		context: agyContext,
+	},
 	"codex": {queued: func(e *env, id string) []string {
 		var out []string
 		for _, c := range e.fakeCodexCalls() {
@@ -50,6 +62,23 @@ var kitFakes = map[string]kitFake{
 		}
 		return out
 	}},
+}
+
+// kitInput is the input the harness gives a hook.
+func kitInput(p support.Profile, id string, h support.Hook, extra string) string {
+	if f := kitFakes[p.Harness].input; f != nil {
+		return f(id, h, extra)
+	}
+	return hookInput(id, h.Event, extra)
+}
+
+// kitContext reads what a hook's output adds to the session.
+func kitContext(t *testing.T, p support.Profile, h support.Hook, stdout string) toolContext {
+	t.Helper()
+	if f := kitFakes[p.Harness].context; f != nil {
+		return toolContext{event: h.Event, text: f(t, stdout)}
+	}
+	return parseToolContext(t, stdout)
 }
 
 // kitProfiles returns the profiles the kit runs for: every one, or those HARNESS names.
@@ -229,12 +258,13 @@ func (e *env) kitStart(p support.Profile, id, source string, base []string) *kit
 		if p.Identity.RootEnv != "" {
 			s.vars = append(s.vars, p.Identity.RootEnv+"="+id)
 		}
-		s.started = e.exec(s.vars, hookInput(id, h.Event, `"source":"`+source+`"`), "hook", p.Harness, h.Run)
+		s.vars = append(s.vars, kitFakes[p.Harness].env...)
+		s.started = e.exec(s.hookVars(), kitInput(p, id, h, `"source":"`+source+`"`), "hook", p.Harness, h.Run)
 	case "hook":
 		envFile := filepath.Join(e.home, "env-file-"+id)
 		_ = os.Remove(envFile)
 		s.started = e.exec(append(slices.Clone(s.vars), p.Identity.EnvFile+"="+envFile),
-			hookInput(id, h.Event, `"source":"`+source+`"`), "hook", p.Harness, h.Run)
+			kitInput(p, id, h, `"source":"`+source+`"`), "hook", p.Harness, h.Run)
 		s.vars = applyEnvFile(e.t, envFile, s.vars)
 		if !slices.Contains(s.vars, "ABOARD_SESSION="+p.Harness+":"+id) {
 			e.t.Fatalf("the session-start hook didn't write ABOARD_SESSION=%s:%s to %s", p.Harness, id, p.Identity.EnvFile)
@@ -263,7 +293,8 @@ func (e *env) kitStartIn(p support.Profile, id string) (*kitSession, *exec.Cmd) 
 		if p.Identity.RootEnv != "" {
 			s.vars = append(s.vars, p.Identity.RootEnv+"="+id)
 		}
-		extra = s.vars
+		s.vars = append(s.vars, kitFakes[p.Harness].env...)
+		extra = s.hookVars()
 	case "hook":
 		extra = []string{p.Identity.EnvFile + "=" + envFile}
 	default:
@@ -272,7 +303,7 @@ func (e *env) kitStartIn(p support.Profile, id string) (*kitSession, *exec.Cmd) 
 	cmd := exec.Command(fakeHarness, e.bin, "hook", p.Harness, h.Run)
 	cmd.Dir = e.dir
 	cmd.Env = append(slices.Clone(e.vars), extra...)
-	cmd.Stdin = strings.NewReader(hookInput(id, h.Event, `"source":"startup"`))
+	cmd.Stdin = strings.NewReader(kitInput(p, id, h, `"source":"startup"`))
 	out, err := cmd.StdoutPipe()
 	if err != nil {
 		e.t.Fatal(err)
@@ -329,10 +360,24 @@ func (s *kitSession) op(op, extra string) result {
 		return result{}
 	}
 	h, ok := s.p.Hook(op)
+	if !ok && op == "end" {
+		// No hook reports the end: the daemon sees that the harness process has gone.
+		_, harnessProc := s.e.kitStartIn(s.p, s.id)
+		if err := harnessProc.Process.Kill(); err != nil {
+			s.e.t.Fatal(err)
+		}
+		_ = harnessProc.Wait()
+		return result{}
+	}
 	if !ok {
 		s.e.t.Fatalf("%s has no hook of op %s", s.p.Harness, op)
 	}
-	return s.e.exec(s.vars, hookInput(s.id, h.Event, extra), "hook", s.p.Harness, h.Run)
+	return s.e.exec(s.hookVars(), kitInput(s.p, s.id, h, extra), "hook", s.p.Harness, h.Run)
+}
+
+// hookVars is what the harness gives the session's hooks.
+func (s *kitSession) hookVars() []string {
+	return slices.DeleteFunc(slices.Clone(s.vars), func(kv string) bool { return slices.Contains(kitFakes[s.p.Harness].env, kv) })
 }
 
 // startOp starts the session's hook of an operation in the background, as a harness
@@ -345,8 +390,8 @@ func (s *kitSession) startOp(op string) *proc {
 	}
 	cmd := exec.Command(s.e.bin, "hook", s.p.Harness, h.Run)
 	cmd.Dir = s.e.dir
-	cmd.Env = append(slices.Clone(s.e.vars), s.vars...)
-	cmd.Stdin = strings.NewReader(hookInput(s.id, h.Event, ""))
+	cmd.Env = append(slices.Clone(s.e.vars), s.hookVars()...)
+	cmd.Stdin = strings.NewReader(kitInput(s.p, s.id, h, ""))
 	p := &proc{t: s.e.t, cmd: cmd, out: &bytes.Buffer{}, errb: &bytes.Buffer{}, done: make(chan error, 1)}
 	cmd.Stdout, cmd.Stderr = p.out, p.errb
 	if err := cmd.Start(); err != nil {
@@ -474,7 +519,22 @@ func kitItemPath(p support.Profile, it support.Item, scope string) string {
 }
 
 // personHooksFile is a hooks file a person already had, with an entry of their own.
-func personHooksFile(event string) string {
+func personHooksFile(p support.Profile) string {
+	event := p.Delivery.Hooks[0].Event
+	if p.NamedHooks() {
+		return `{
+  "model": "their own setting",
+  "theirs": {
+    "` + event + `": [
+      {
+        "type": "command",
+        "command": "echo their own hook"
+      }
+    ]
+  }
+}
+`
+	}
 	return `{
   "model": "their own setting",
   "hooks": {
@@ -493,6 +553,17 @@ func personHooksFile(event string) string {
 `
 }
 
+// personSettingsFile is a settings file a person already had, with a rule of their own.
+const personSettingsFile = `{
+  "theme": "theirs",
+  "permissions": {
+    "allow": [
+      "their own rule"
+    ]
+  }
+}
+`
+
 // kitInit checks aboard init installs exactly the profile's items in a scope, keeps the
 // person's own hooks, changes nothing when run again, and that aboard uninstall leaves
 // every file byte for byte as it was before.
@@ -506,8 +577,20 @@ func kitInit(t *testing.T, p support.Profile, scope string) {
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(path, []byte(personHooksFile(p.Delivery.Hooks[0].Event)), 0o644); err != nil { //nolint:gosec // a test file
+		if err := os.WriteFile(path, []byte(personHooksFile(p)), 0o644); err != nil { //nolint:gosec // a test file
 			t.Fatal(err)
+		}
+	}
+	ruleRel := ""
+	if it, ok := p.Item("allow-rule"); ok && it.Format == "json" {
+		if ruleRel = kitItemPath(p, it, scope); ruleRel != "" {
+			path := filepath.Join(e.home, ruleRel)
+			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(path, []byte(personSettingsFile), 0o600); err != nil {
+				t.Fatal(err)
+			}
 		}
 	}
 	before := goldenFiles(t, e)
@@ -542,6 +625,19 @@ func kitInit(t *testing.T, p support.Profile, scope string) {
 	}
 	if hooksRel != "" {
 		kitCheckHooksFile(t, e, p, after[hooksRel])
+	}
+	if ruleRel != "" {
+		it, _ := p.Item("allow-rule")
+		var file struct {
+			Theme       string `json:"theme"`
+			Permissions struct {
+				Allow []string `json:"allow"`
+			} `json:"permissions"`
+		}
+		if err := json.Unmarshal([]byte(after[ruleRel]), &file); err != nil || file.Theme != "theirs" ||
+			!slices.Equal(file.Permissions.Allow, []string{"their own rule", it.Rule}) {
+			t.Errorf("aboard init should add its rule to the person's settings and change nothing else: %v\n%s", err, after[ruleRel])
+		}
 	}
 	if it, ok := p.Item("file"); ok {
 		// A file inside the harness, such as an extension, runs this aboard by its path.
@@ -679,16 +775,19 @@ func kitBelow(v string) string {
 	return strings.Join(parts, ".")
 }
 
+// kitGroup is one group of an event's hooks.
+type kitGroup struct {
+	Matcher string           `json:"matcher"`
+	Hooks   []map[string]any `json:"hooks"`
+}
+
 // kitCheckHooksFile checks a JSON hooks file holds exactly the profile's hooks, each
 // running this aboard, with the person's own entry kept, and the allow rule of a profile
 // that puts it there.
 func kitCheckHooksFile(t *testing.T, e *env, p support.Profile, content string) {
 	t.Helper()
 	var file struct {
-		Hooks map[string][]struct {
-			Matcher string           `json:"matcher"`
-			Hooks   []map[string]any `json:"hooks"`
-		} `json:"hooks"`
+		Hooks       map[string][]kitGroup `json:"hooks"`
 		Permissions struct {
 			Allow []string `json:"allow"`
 		} `json:"permissions"`
@@ -696,6 +795,22 @@ func kitCheckHooksFile(t *testing.T, e *env, p support.Profile, content string) 
 	}
 	if err := json.Unmarshal([]byte(content), &file); err != nil {
 		t.Fatalf("the hooks file isn't JSON: %v\n%s", err, content)
+	}
+	if p.NamedHooks() {
+		var names map[string]json.RawMessage
+		_ = json.Unmarshal([]byte(content), &names)
+		for _, name := range []string{"theirs", "aboard"} {
+			var set map[string][]map[string]any
+			if err := json.Unmarshal(names[name], &set); err != nil {
+				t.Fatalf("the hooks named %s: %v\n%s", name, err, content)
+			}
+			for event, entries := range set {
+				if file.Hooks == nil {
+					file.Hooks = map[string][]kitGroup{}
+				}
+				file.Hooks[event] = append(file.Hooks[event], kitGroup{Hooks: entries})
+			}
+		}
 	}
 	if file.Model != "their own setting" {
 		t.Errorf("aboard init dropped the person's own setting")
@@ -794,7 +909,7 @@ func kitCheckHooksFile(t *testing.T, e *env, p support.Profile, content string) 
 	if !personKept {
 		t.Errorf("aboard init dropped the person's own hook")
 	}
-	if it, ok := p.Item("allow-rule"); ok && it.Global == "" && !slices.Contains(file.Permissions.Allow, it.Rule) {
+	if it, ok := p.Item("allow-rule"); ok && it.Global == "" && it.Format == "" && !slices.Contains(file.Permissions.Allow, it.Rule) {
 		t.Errorf("the allow rule %q isn't in the hooks file's permissions.allow", it.Rule)
 	}
 }
@@ -844,7 +959,12 @@ func kitDoctor(t *testing.T, p support.Profile) {
 		t.Fatal(err)
 	}
 	h := p.Delivery.Hooks[0]
-	entry := file["hooks"].(map[string]any)[h.Event].([]any)[0].(map[string]any)["hooks"].([]any)[0].(map[string]any)
+	var entry map[string]any
+	if p.NamedHooks() {
+		entry = file["aboard"].(map[string]any)[h.Event].([]any)[0].(map[string]any)
+	} else {
+		entry = file["hooks"].(map[string]any)[h.Event].([]any)[0].(map[string]any)["hooks"].([]any)[0].(map[string]any)
+	}
 	entry["timeout"] = float64(h.Timeout + 1)
 	edited, _ := json.MarshalIndent(file, "", "  ")
 	if err := os.WriteFile(path, append(edited, '\n'), 0o600); err != nil {
@@ -1007,7 +1127,7 @@ func kitHooks(t *testing.T, p support.Profile) {
 				continue
 			}
 			start := time.Now()
-			r := s.e.exec(s.vars, hookInput(s.id, h.Event, `"`+f+`":"019a0000-0000-7000-8000-0000000000aa"`), "hook", p.Harness, h.Run)
+			r := s.e.exec(s.vars, kitInput(s.p, s.id, h, `"`+f+`":"019a0000-0000-7000-8000-0000000000aa"`), "hook", p.Harness, h.Run)
 			if r.code != 0 || r.stdout != "" || r.stderr != "" || time.Since(start) > 5*time.Second {
 				t.Fatalf("the %s hook fired inside a subagent did something:\n%s", h.Op, r)
 			}
@@ -1178,7 +1298,7 @@ func kitTurnEnd(t *testing.T, p support.Profile) {
 	for _, body := range []string{"one", "two", "three"} {
 		writerSays(t, e, "peer note "+body)
 	}
-	if p.HoldsWhileBusy() || kitStopContinues(p) {
+	if p.HoldsWhileBusy() || p.QueuesWhenIdle() || kitStopContinues(p) {
 		if n := s.unread(); n != 3 {
 			t.Fatalf("%d unread while the turn runs; want all 3 waiting", n)
 		}
@@ -1216,6 +1336,15 @@ func kitTurnEnd(t *testing.T, p support.Profile) {
 	}
 }
 
+// startText is what the session-start hook added to the session.
+func (s *kitSession) startText() string {
+	s.e.t.Helper()
+	if f := kitFakes[s.p.Harness].context; f != nil {
+		return f(s.e.t, s.started.stdout)
+	}
+	return s.started.stdout
+}
+
 // toolContext runs the session's tool hook and returns what it added to the turn,
 // checking it names the hook's own event and never decides on the tool call.
 func (s *kitSession) toolContext(t *testing.T) string {
@@ -1228,7 +1357,7 @@ func (s *kitSession) toolContext(t *testing.T) string {
 	if r.code != 0 {
 		t.Fatalf("tool hook failed\n%s", r)
 	}
-	got := parseToolContext(t, r.stdout)
+	got := kitContext(t, s.p, h, r.stdout)
 	if got.text != "" && got.event != h.Event {
 		t.Fatalf("the tool hook answered for %q, want the event it ran for, %s", got.event, h.Event)
 	}
@@ -1270,7 +1399,7 @@ func kitWaitingNotice(t *testing.T, p support.Profile) {
 	if !p.Delivery.WaitingNotice {
 		t.Skip("the profile declares no waiting notice")
 	}
-	if !p.HoldsWhileBusy() {
+	if !p.HoldsWhileBusy() && !p.QueuesWhenIdle() {
 		t.Skip("a peer's message goes straight into the harness's queue, so nothing waits to be named")
 	}
 	e := kitEnv(t, p)
@@ -1387,9 +1516,9 @@ func kitResume(t *testing.T, p support.Profile) {
 			!strings.HasSuffix(note, " Delivery mode: focused. "+focusedRule) {
 			t.Fatalf("the welcome's note doesn't say the session is reviewer again in focused mode: %q", note)
 		}
-	case !strings.Contains(back.started.stdout, "this session is reviewer on writer-reviewer again"):
+	case !strings.Contains(back.startText(), "this session is reviewer on writer-reviewer again"):
 		t.Fatalf("the session-start hook didn't say the session is reviewer again\n%s", back.started)
-	case !strings.Contains(back.started.stdout, " Delivery mode: focused. "+focusedRule+"\n"):
+	case !strings.Contains(back.startText()+"\n", " Delivery mode: focused. "+focusedRule+"\n"):
 		t.Fatalf("the session-start hook didn't name the session's delivery mode and its rule\n%s", back.started)
 	}
 	if got := field(t, back.run("status", "--json").json(t), "agent"); got != "reviewer" {

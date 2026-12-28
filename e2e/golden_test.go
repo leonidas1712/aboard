@@ -74,6 +74,26 @@ const (
   }
 }
 `
+	personNamedHooks = `{
+  "theirs": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "echo hello"
+      }
+    ]
+  }
+}
+`
+	personAgySettings = `{
+  "colorScheme": "tokyo night",
+  "permissions": {
+    "allow": [
+      "command(git status)"
+    ]
+  }
+}
+`
 	personRules = "prefix_rule(pattern=[\"git\", \"status\"], decision=\"allow\")\n"
 )
 
@@ -118,6 +138,13 @@ func TestInitWritesExactlyTheGoldenFiles(t *testing.T) {
 			name: "omp-agent-dir", args: []string{"--harness", "omp"},
 			vars: []string{"PI_CODING_AGENT_DIR={HOME}/omp-agent"}, dirs: []string{"omp-agent"},
 		},
+		{name: "agy-global", args: []string{"--harness", "agy"}},
+		{name: "agy-global-allow", args: []string{"--harness", "agy", "--allow-commands"}},
+		{name: "agy-project-allow", args: []string{"--harness", "agy", "--scope", "project", "--allow-commands"}},
+		{name: "agy-global-seeded-allow", args: []string{"--harness", "agy", "--allow-commands"}, seed: map[string]string{
+			".gemini/config/hooks.json":             personNamedHooks,
+			".gemini/antigravity-cli/settings.json": personAgySettings,
+		}},
 		{name: "all-global-allow", args: []string{"--allow-commands"}, dirs: []string{".omp/agent"}},
 	}
 	for _, c := range cases {
@@ -181,7 +208,7 @@ func TestInitWritesExactlyTheGoldenFiles(t *testing.T) {
 			}
 			var checks []any
 			for _, ch := range field(t, e.runExit("doctor", "--json").json(t), "checks").([]any) {
-				if name := ch.(map[string]any)["name"].(string); strings.HasPrefix(name, "claude") || strings.HasPrefix(name, "codex") || strings.HasPrefix(name, "omp") {
+				if name := ch.(map[string]any)["name"].(string); strings.HasPrefix(name, "claude") || strings.HasPrefix(name, "codex") || strings.HasPrefix(name, "omp") || strings.HasPrefix(name, "agy") {
 					checks = append(checks, ch)
 				}
 			}
@@ -246,12 +273,12 @@ func goldenInstalledFile(t *testing.T, content string) string {
 }
 
 // goldenFiles reads every file a harness setup can touch: under the home directory,
-// leaving out Aboard's own folder and the fake Codex's records.
+// leaving out Aboard's own folder and the fake Codex's and agy's records.
 func goldenFiles(t *testing.T, e *env) map[string]string {
 	t.Helper()
 	out := map[string]string{}
 	for _, rel := range filesUnder(t, e.home) {
-		if !strings.HasPrefix(rel, "fake-codex-") && !strings.HasPrefix(rel, "aboard/") {
+		if !strings.HasPrefix(rel, "fake-codex-") && !strings.HasPrefix(rel, "fake-agy-") && !strings.HasPrefix(rel, "aboard/") {
 			out[rel] = readFile(t, filepath.Join(e.home, rel))
 		}
 	}

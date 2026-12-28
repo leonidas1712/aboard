@@ -124,33 +124,18 @@ func contentHash(kind, harness string, data []byte) string {
 // fixed order, so the person's own hooks and the file's layout don't change it. A file
 // that can't be read hashes as empty.
 func hooksHash(data []byte, harness string) string {
-	var settings struct {
-		Hooks map[string][]struct {
-			Matcher string           `json:"matcher"`
-			Hooks   []map[string]any `json:"hooks"`
-		} `json:"hooks"`
-	}
+	have, _ := aboardEntries(data, harness)
 	var entries []string
-	if json.Unmarshal(data, &settings) == nil {
-		for event, groups := range settings.Hooks {
-			for _, g := range groups {
-				for _, h := range g.Hooks {
-					command, _ := h["command"].(string)
-					if _, ok := aboardHookArg(command, harness); !ok {
-						continue
-					}
-					raw, err := json.Marshal(h) // map keys are sorted
-					if err != nil {
-						continue
-					}
-					where := event
-					if g.Matcher != "" {
-						where += " " + g.Matcher
-					}
-					entries = append(entries, where+" "+string(raw))
-				}
-			}
+	for _, e := range have {
+		raw, err := json.Marshal(e.handler) // map keys are sorted
+		if err != nil {
+			continue
 		}
+		where := e.event
+		if e.matcher != "" {
+			where += " " + e.matcher
+		}
+		entries = append(entries, where+" "+string(raw))
 	}
 	sort.Strings(entries)
 	sum := sha256.Sum256([]byte(strings.Join(entries, "\n")))

@@ -174,6 +174,24 @@ func allowSettings(c *fileChange, rule harness.Item) error {
 	return nil
 }
 
+// sharedRuleChange plans adding an allow rule to a settings file that holds no hooks.
+func sharedRuleChange(it harness.Item) (fileChange, error) {
+	c := fileChange{Path: it.Path, Kind: changeKind(it.Kind), Action: actionCreate, note: it.Note, perm: 0o600}
+	old, err := os.ReadFile(filepath.Clean(it.Path))
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+	case err != nil:
+		return c, fmt.Errorf("read %s: %w", it.Path, err)
+	default:
+		c.Action, c.data = actionUnchanged, old
+		if info, err := os.Stat(it.Path); err == nil {
+			c.perm = info.Mode().Perm()
+		}
+	}
+	err = allowSettings(&c, it)
+	return c, err
+}
+
 // ownedChange plans a file Aboard owns: the skill, a file inside the harness, or the
 // file that holds only an allow rule.
 func ownedChange(it harness.Item, kind string) (fileChange, error) {
@@ -212,8 +230,11 @@ func (a *app) allowedIn(h harness.Harness, scope string) (string, bool) {
 	if !ok {
 		return "", false
 	}
-	if rule.Path == "" {
-		path := a.hooksFile(h, scope)
+	if rule.Path == "" || rule.Shared() {
+		path := rule.Path
+		if !rule.Shared() {
+			path = a.hooksFile(h, scope)
+		}
 		data, err := os.ReadFile(filepath.Clean(path))
 		if err != nil {
 			return "", false

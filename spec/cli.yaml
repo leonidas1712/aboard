@@ -559,7 +559,7 @@ $defs:
           required: [path, harness, scope, kind, action, reason, written_by]
           properties:
             path: { type: string }
-            harness: { enum: [claude-code, codex, omp] }
+            harness: { enum: [claude-code, codex, omp, agy] }
             scope: { enum: [global, project] }
             kind: { enum: [skill, hooks, permissions, file] }
             action:
@@ -2343,7 +2343,7 @@ $defs:
           type: object
           required: [name, detected, changes]
           properties:
-            name: { enum: [claude-code, codex, omp, opencode, pi, openclaw, hermes] }
+            name: { enum: [claude-code, codex, omp, agy, opencode, pi, openclaw, hermes] }
             detected: { type: boolean }
             changes:
               type: array
@@ -2651,8 +2651,8 @@ $defs:
         description: The harnesses whose Aboard hooks are all installed, in each scope (see InitOutput).
         required: [global, project]
         properties:
-          global: { type: array, items: { enum: [claude-code, codex, omp] } }
-          project: { type: array, items: { enum: [claude-code, codex, omp] } }
+          global: { type: array, items: { enum: [claude-code, codex, omp, agy] } }
+          project: { type: array, items: { enum: [claude-code, codex, omp, agy] } }
       server_running:
         type: boolean
         description: Whether the server answers.

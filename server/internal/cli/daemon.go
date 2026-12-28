@@ -26,6 +26,7 @@ import (
 	"github.com/leonidas1712/aboard/server/internal/delivery/launchtickets"
 	"github.com/leonidas1712/aboard/server/internal/delivery/proctable"
 	"github.com/leonidas1712/aboard/server/internal/delivery/sqlitejournal"
+	"github.com/leonidas1712/aboard/server/internal/harness"
 )
 
 // daemonStartTimeout is how long a background delivery daemon may take to answer.
@@ -106,6 +107,9 @@ func runDaemon(ctx context.Context, a *app, args []string) error {
 	var adapters []delivery.Adapter
 	for _, h := range a.registry() {
 		if ad := h.Adapter(version); ad != nil {
+			if s, ok := ad.(delivery.StateAdapter); ok {
+				s.UseState(p.state)
+			}
 			adapters = append(adapters, ad)
 		}
 	}
@@ -398,6 +402,7 @@ func (a *app) callDaemon(ctx context.Context, req delivery.Request) (delivery.Re
 	stop := context.AfterFunc(ctx, func() { _ = c.Close() })
 	defer stop()
 	req.V = delivery.ProtocolVersion
+	a.noteSession()
 	req = a.withSessionHome(req)
 	req = withHarnessProcess(req)
 	if err := delivery.WriteFrame(c, req); err != nil {
@@ -415,6 +420,28 @@ func (a *app) callDaemon(ctx context.Context, req delivery.Request) (delivery.Re
 		return resp, &Error{Code: resp.Error.Code, Message: resp.Error.Message, Hint: hint, Details: resp.Error.Details}
 	}
 	return resp, nil
+}
+
+// noteSession records how to reach the session this command runs in, for a harness that
+// tells only the commands its agent runs. It never fails a command: without the record,
+// messages wait for the session's next turn.
+func (a *app) noteSession() {
+	key, ok := a.registry().RootSession(a.henv())
+	if !ok {
+		return
+	}
+	h, _ := a.registry().Get(key.Harness)
+	r, ok := h.(harness.SessionReacher)
+	if !ok {
+		return
+	}
+	p, err := a.paths()
+	if err != nil {
+		return
+	}
+	if proc, ok := proctable.Harness(); ok {
+		_ = r.NoteSession(a.henv(), p.state, proc, proctable.Table{}.Alive)
+	}
 }
 
 func (a *app) withSessionHome(req delivery.Request) delivery.Request {

@@ -1013,8 +1013,8 @@ func resumePrompt(agent, board string) string {
 }
 
 // harnessArgv fills a profile's command line: the model option and the file's args go
-// right after the program, {session} is the session, and an element that is exactly
-// {prompt} is the prompt, left out when there is none.
+// right after the program, {session} is the session, and {prompt} is the prompt,
+// and the element that holds it is left out when there is none.
 func harnessArgv(base, model []string, spec swarmSpec, session, prompt string) []string {
 	argv := []string{base[0]}
 	if spec.Model != "" {
@@ -1024,10 +1024,10 @@ func harnessArgv(base, model []string, spec swarmSpec, session, prompt string) [
 	}
 	argv = append(argv, spec.Args...)
 	for _, arg := range base[1:] {
-		if arg != "{prompt}" {
+		if !strings.Contains(arg, "{prompt}") {
 			argv = append(argv, strings.ReplaceAll(arg, "{session}", session))
 		} else if prompt != "" {
-			argv = append(argv, prompt)
+			argv = append(argv, strings.ReplaceAll(arg, "{prompt}", prompt))
 		}
 	}
 	return argv

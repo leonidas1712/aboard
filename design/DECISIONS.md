@@ -1065,3 +1065,24 @@ session's first input was the maintainer typing that delivery wasn't working, te
 minutes after the message it should have answered. Checked while finding it: peer
 messages announced mid-turn that seemed hours late had all been shown to the agent by
 `aboard read` as they arrived, which is why they woke nothing; that is unchanged.
+
+**D226. Antigravity's command line gets full support, and agents inside T3 Code get
+automatic delivery (extends D130; maintainer, 2026-12-28).** Both go beyond the v0.1
+harnesses, and the maintainer approved each.
+
+agy is a harness like the others: a profile, a small package and a delivery adapter that
+runs `agy agentapi send-message`. agy gives the address and token that command needs only
+to the commands its agent runs, never to hooks, so each `aboard` command run in an agy
+conversation records them in a private file in the state folder, and the daemon reads it.
+The file is mode 0600, holds loopback addresses only, and goes when the agy process does.
+Considered and rejected: sending the token over the control socket (it would need a
+protocol change and could reach the delivery journal), finding the address from the
+process table (the token isn't there), and waking a conversation by starting a second agy
+on it (two processes would write one conversation).
+
+The cost is that a resumed conversation can't be woken until its agent runs one `aboard`
+command, so aboard's prompt hook asks for that at each turn's start until it has.
+
+T3 Code runs harnesses inside an app and closes an idle one after a few minutes, so the
+harness's own way in isn't there to use. T3 has a command that sends a thread a message;
+delivery to an agent inside T3 goes through it.

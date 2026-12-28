@@ -10,6 +10,7 @@ codex, in this project:
             SessionEnd: ABOARD_HOME={ABOARD_HOME} {ABOARD} hook codex end
             (Codex 0.159.3 doesn't run Stop (stop-continue) and PostToolUse; aboard doctor says what that leaves out)
 omp: not found on this machine
+agy: not chosen
 Codex's sandbox blocks network access, so aboard commands Codex runs can't reach the local server; add --allow-commands to let Codex run them outside its sandbox.
 Run aboard init --yes --scope project --harness codex to make these changes.
 ==== aboard init --yes --harness codex --scope project --json ====
@@ -44,6 +45,11 @@ Run aboard init --yes --scope project --harness codex to make these changes.
       "name": "omp",
       "detected": false,
       "changes": []
+    },
+    {
+      "name": "agy",
+      "detected": true,
+      "changes": []
     }
   ]
 }
@@ -53,6 +59,7 @@ codex, in this project:
   unchanged ~/project/.agents/skills/aboard/SKILL.md (skill)
   unchanged ~/project/.codex/hooks.json (hooks)
 omp: not found on this machine
+agy: not chosen
 Codex's sandbox blocks network access, so aboard commands Codex runs can't reach the local server; add --allow-commands to let Codex run them outside its sandbox.
 Nothing to change.
 ==== file project/.agents/skills/aboard/SKILL.md ====
@@ -205,11 +212,25 @@ Setup:  codex in this project
     "name": "omp"
   },
   {
+    "code": "agy_hooks_missing",
+    "fix": "run aboard init",
+    "level": "error",
+    "message": "agy: Aboard isn't set up",
+    "name": "agy_hooks"
+  },
+  {
     "code": null,
     "fix": null,
     "level": "ok",
     "message": "codex: skill installed in {HOME}/project/.agents/skills/aboard/SKILL.md",
     "name": "codex_skill"
+  },
+  {
+    "code": null,
+    "fix": null,
+    "level": "ok",
+    "message": "agy: skill installed in {HOME}/project/.agents/skills/aboard/SKILL.md",
+    "name": "agy_skill"
   }
 ]
 ==== aboard uninstall --json: files ====

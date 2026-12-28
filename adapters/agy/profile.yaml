@@ -1,0 +1,108 @@
+# How Aboard works with Antigravity's command line, agy. Schema:
+# spec/harness-profile.schema.json.
+harness: agy
+name: Antigravity
+drives: real
+command: agy
+check_name: agy
+
+checks:
+  installed:
+    run: [agy, --version]
+  # Lists the models of the account; it fails with "Please sign in" when signed out.
+  logged_in:
+    run: [agy, models]
+  # The version these facts were checked with; older ones may lack the hooks or agentapi.
+  min_version: 1.6.4
+
+# agy sets these for every command the agent runs. ANTIGRAVITY_AGENT alone also marks one.
+session_env: [ANTIGRAVITY_CONVERSATION_ID, ANTIGRAVITY_AGENT]
+
+# No config_dir: agy reads ~/.gemini and has no variable that moves it, only a flag
+# (--gemini_dir), so a development sandbox can't isolate it.
+
+install:
+  - kind: skill
+    global: .gemini/config/skills/aboard/SKILL.md
+    project: .agents/skills/aboard/SKILL.md
+  - kind: hooks
+    format: named-json
+    global: .gemini/config/hooks.json
+    project: .agents/hooks.json
+  # agy keeps its permission rules in one settings file for every project. A command the
+  # rule matches runs without a question, inside agy's sandbox or outside it. The sandbox
+  # refuses to run aboard at all, so the agent asks to run it outside, which the rule
+  # allows.
+  - kind: allow-rule
+    format: json
+    rule: command(aboard)
+    global: .gemini/antigravity-cli/settings.json
+    note: agy runs the commands it allows without asking, also outside its sandbox.
+
+interactive:
+  start: [agy, "--prompt-interactive={prompt}"]
+  resume: [agy, --conversation, "{session}", "--prompt-interactive={prompt}"]
+  model: [--model, "{model}"]
+
+headless:
+  via: acp
+
+acp:
+  command: [agy, acp]
+  drives: real
+
+identity:
+  session: agy sets ANTIGRAVITY_CONVERSATION_ID in the environment of every command the agent runs.
+  launched: ABOARD_AGENT and ABOARD_LAUNCH in the environment agy starts with, which its hooks inherit.
+  kind: env
+  env: ANTIGRAVITY_CONVERSATION_ID
+  # The conversation the person talks to; equal to the conversation's own id there.
+  root_env: ANTIGRAVITY_ROOT_CONVERSATION_ID
+  # An agy started from a Codex command inherits CODEX_THREAD_ID. The reverse is rarer:
+  # Codex runs its threads in an app server that agy usually didn't start.
+  precedence: 2
+
+subagent_identity: marked
+
+lifecycle:
+  liveness: process
+  outlives_terminal: false
+  resume_keeps_id: true
+  resume_start: first-turn
+  subagent_field: rootConversationId
+
+delivery:
+  method: queue
+  capabilities: [queue, tool-boundary, turn-start, midturn-peer]
+  queue: [agy, agentapi, send-message, "{session}", "{bundle}"]
+  hooks:
+    - event: SessionStart
+      run: session-start
+      op: session-start
+      timeout: 30
+      why: registers the conversation
+    # PreInvocation runs before each call to the model. invocationNum is 0 at a turn's
+    # start and more after its tool calls, so each of the two hooks acts on its own part.
+    - event: PreInvocation
+      run: prompt
+      op: prompt
+      timeout: 10
+      why: marks a turn running, and adds the messages that waited quietly for it
+    - event: PreInvocation
+      run: tool
+      op: tool
+      timeout: 30
+      why: after a tool call, adds the owner's messages and the waiting notice; never stops the turn
+    - event: Stop
+      run: stop
+      op: turn-end
+      timeout: 10
+      why: marks the turn ended, so the messages that waited wake the conversation
+  mid_turn: tool-hook
+  waiting_notice: true
+
+notes:
+  - agy agentapi send-message needs the address and token of the agy process the conversation runs in. agy gives them only to the commands the agent runs, never to hooks, so every aboard command run in a conversation records them in a file only the person can read.
+  - "Verified live with agy 1.6.4: agentapi send-message starts a turn in an idle conversation, in the terminal and in agy acp, and prints its error as JSON with exit status 1 (NotFound, Unavailable, Unauthenticated)."
+  - "Verified live with agy 1.6.4: resuming a conversation keeps its id but changes the address and token, and SessionStart doesn't run; the first PreInvocation does. Until the agent runs an aboard command again, messages arrive only while a turn runs, and the prompt hook asks the agent to run one."
+  - No hook reports that a conversation closed; the daemon closes it when its agy process has gone.
