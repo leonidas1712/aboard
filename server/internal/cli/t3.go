@@ -32,14 +32,20 @@ func (a *app) inT3(req delivery.Request) delivery.Request {
 	}
 	if th.ID == "" {
 		// Codex's hooks aren't told the thread; a command its agent ran recorded it.
-		if _, ok := threads.Get(req.Key()); !ok {
+		// It stays the thread for as long as the session runs in the same T3.
+		have, ok := threads.Get(req.Key())
+		if !ok {
 			return req
 		}
-	} else {
-		th.Server = server
-		if threads.Put(req.Key(), th) != nil {
+		if have.Home != th.Home {
+			threads.Drop(req.Key())
 			return req
 		}
+		th.ID = have.ID
+	}
+	th.Server = server
+	if threads.Put(req.Key(), th) != nil {
+		return req
 	}
 	a.t3Server, req.Process = &server, &server
 	return req

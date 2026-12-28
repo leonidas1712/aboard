@@ -5,7 +5,6 @@ package proctable
 
 import (
 	"errors"
-	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -67,23 +66,34 @@ const maxDepth = 16
 // isn't a shell or a wrapper. ok is false when there is none, or the process table
 // can't be read here.
 func Harness() (p delivery.Process, ok bool) {
-	return above(os.Getppid(), passThrough)
+	return above(os.Getppid())
 }
 
-// Parent returns the process that started a harness, past the shells, wrappers and node
-// launchers in between.
+// Parent returns the process that started a harness, past the shells and wrappers in
+// between, and past the node script that starts Codex's program. Any other node process
+// may be a harness itself.
 func Parent(harness int) (p delivery.Process, ok bool) {
 	in, err := lookup(harness)
 	if err != nil {
 		return delivery.Process{}, false
 	}
-	skip := maps.Clone(passThrough)
-	skip["node"] = true
-	return above(in.ppid, skip)
+	p, ok = above(in.ppid)
+	if !ok || baseName(in.name) != "codex" {
+		return p, ok
+	}
+	launcher, err := lookup(p.PID)
+	if err != nil || baseName(launcher.name) != "node" {
+		return p, ok
+	}
+	args, _ := Args(p.PID)
+	if len(args) < 2 || !strings.HasPrefix(filepath.Base(args[1]), "codex") {
+		return p, ok
+	}
+	return above(launcher.ppid)
 }
 
-// above returns the nearest process that isn't in skip, from pid up.
-func above(pid int, skip map[string]bool) (p delivery.Process, ok bool) {
+// above returns the nearest process that isn't a shell or a wrapper, from pid up.
+func above(pid int) (p delivery.Process, ok bool) {
 	for range maxDepth {
 		if pid <= 1 {
 			return delivery.Process{}, false
@@ -92,7 +102,7 @@ func above(pid int, skip map[string]bool) (p delivery.Process, ok bool) {
 		if err != nil {
 			return delivery.Process{}, false
 		}
-		if !skip[baseName(in.name)] {
+		if !passThrough[baseName(in.name)] {
 			return delivery.Process{PID: pid, Start: in.start}, true
 		}
 		pid = in.ppid

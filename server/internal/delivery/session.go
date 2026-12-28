@@ -545,6 +545,7 @@ func (s *session) findHost() {
 		s.waiter = nil
 	}
 	s.adapter = ad
+	s.proc = nil // the request that shows the move names the process it runs in now
 }
 
 // noteProcess records the harness process a request came from. A register or an

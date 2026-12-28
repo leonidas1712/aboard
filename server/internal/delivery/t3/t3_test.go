@@ -16,21 +16,25 @@ var key = delivery.SessionKey{Harness: "claude-code", ID: "019a0000-0000-7000-80
 
 // fakeT3 is a t3 command that answers show and send with the given shell lines, and
 // keeps what it was sent.
-func fakeT3(t *testing.T, show, send string) (cli, sent string) {
+func fakeT3(t *testing.T, show, send string) (sent string) {
 	t.Helper()
 	dir := t.TempDir()
-	cli, sent = filepath.Join(dir, "t3"), filepath.Join(dir, "sent")
-	script := "#!/bin/sh\nif [ \"$2\" = show ]; then " + show + "\nelse cat > " + sent + "; echo \"$@\" > " + sent + ".args; " + send + "\nfi\n"
-	if err := os.WriteFile(cli, []byte(script), 0o700); err != nil { //nolint:gosec // a test program
+	t.Setenv("HOME", dir)
+	if err := os.MkdirAll(filepath.Join(dir, ".t3", "bin"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	return cli, sent
+	sent = filepath.Join(dir, "sent")
+	script := "#!/bin/sh\nif [ \"$2\" = show ]; then " + show + "\nelse cat > " + sent + "; echo \"$@\" > " + sent + ".args; " + send + "\nfi\n"
+	if err := os.WriteFile(filepath.Join(dir, ".t3", "bin", "t3"), []byte(script), 0o700); err != nil { //nolint:gosec // a test program
+		t.Fatal(err)
+	}
+	return sent
 }
 
-func hand(t *testing.T, cli string, alive bool) (hosts *t3.Hosts, deliver func() (bool, error)) {
+func hand(t *testing.T, alive bool) (hosts *t3.Hosts, deliver func() (bool, error)) {
 	t.Helper()
 	threads := t3.ThreadsIn(t.TempDir())
-	if err := threads.Put(key, t3.Thread{ID: "mcp:one", CLI: cli, Home: t.TempDir()}); err != nil {
+	if err := threads.Put(key, t3.Thread{ID: "mcp:one", Home: t.TempDir()}); err != nil {
 		t.Fatal(err)
 	}
 	hosts = &t3.Hosts{Threads: threads, Alive: func(delivery.Process) bool { return alive }}
@@ -49,8 +53,8 @@ const (
 )
 
 func TestHandSendsTheBundleOnStandardInput(t *testing.T) {
-	cli, sent := fakeT3(t, free, took)
-	_, h := hand(t, cli, true)
+	sent := fakeT3(t, free, took)
+	_, h := hand(t, true)
 	if confirmed, err := h(); !confirmed || err != nil {
 		t.Fatalf("Hand = %v, %v", confirmed, err)
 	}
@@ -62,17 +66,24 @@ func TestHandSendsTheBundleOnStandardInput(t *testing.T) {
 }
 
 // T3 takes a message for a thread that asked its person something as the answer, so an
-// agent's message must wait until the person has answered.
+// agent's message waits until the person has answered, and while a turn could still ask.
 func TestAMessageNeverAnswersAQuestion(t *testing.T) {
-	cli, sent := fakeT3(t, `echo '{"thread":{"threadId":"mcp:one","pendingRequestCount":1}}'`, took)
-	_, h := hand(t, cli, true)
-	for range 2 {
-		if confirmed, err := h(); confirmed || !errors.Is(err, delivery.ErrBusy) {
-			t.Fatalf("Hand = %v, %v; want ErrBusy", confirmed, err)
-		}
-	}
-	if _, err := os.Stat(sent); err == nil {
-		t.Fatal("the message was sent to a thread with an open question")
+	for name, thread := range map[string]string{
+		"a question is open": `"pendingRequestCount":1,"activeRunId":"run:1"`,
+		"a turn runs":        `"pendingRequestCount":0,"activeRunId":"run:1"`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			sent := fakeT3(t, `echo '{"thread":{"threadId":"mcp:one",`+thread+`}}'`, took)
+			_, h := hand(t, true)
+			for range 2 {
+				if confirmed, err := h(); confirmed || !errors.Is(err, delivery.ErrBusy) {
+					t.Fatalf("Hand = %v, %v; want ErrBusy", confirmed, err)
+				}
+			}
+			if _, err := os.Stat(sent); err == nil {
+				t.Fatal("the message was sent")
+			}
+		})
 	}
 }
 
@@ -91,8 +102,8 @@ func TestHandReadsT3sErrors(t *testing.T) {
 		"an answer that is empty": {free, `echo '{}'`, true, nil},
 	} {
 		t.Run(name, func(t *testing.T) {
-			cli, _ := fakeT3(t, tc.show, tc.send)
-			_, h := hand(t, cli, tc.alive)
+			fakeT3(t, tc.show, tc.send)
+			_, h := hand(t, tc.alive)
 			confirmed, err := h()
 			if confirmed || err == nil || tc.want != nil && !errors.Is(err, tc.want) || strings.Contains(err.Error(), "SECRET") {
 				t.Fatalf("Hand = %v, %v; want %v", confirmed, err, tc.want)
@@ -102,7 +113,7 @@ func TestHandReadsT3sErrors(t *testing.T) {
 }
 
 func TestASessionThatLeftT3IsNotHosted(t *testing.T) {
-	hosts, _ := hand(t, "/bin/false", true)
+	hosts, _ := hand(t, true)
 	hosts.Threads.Drop(key)
 	if _, ok := hosts.Host(key); ok {
 		t.Fatal("T3 still hosts a session that left it")
@@ -110,7 +121,7 @@ func TestASessionThatLeftT3IsNotHosted(t *testing.T) {
 }
 
 func TestOnlyAUsableThreadIsTaken(t *testing.T) {
-	env := map[string]string{t3.ThreadEnv: "mcp:one", t3.CLIEnv: "/x/t3", t3.HomeEnv: "/x"}
+	env := map[string]string{t3.ThreadEnv: "mcp:one", t3.HomeEnv: "/x"}
 	with := func(k, v string) func(string) string {
 		return func(name string) string {
 			if name == k {
@@ -122,7 +133,7 @@ func TestOnlyAUsableThreadIsTaken(t *testing.T) {
 	if _, ok := t3.FromEnv(with("", "")); !ok {
 		t.Fatal("a T3 thread's variables weren't taken")
 	}
-	for k, v := range map[string]string{t3.ThreadEnv: "--base-dir", t3.CLIEnv: "t3", t3.HomeEnv: ""} {
+	for k, v := range map[string]string{t3.ThreadEnv: "--base-dir", t3.HomeEnv: ""} {
 		if _, ok := t3.FromEnv(with(k, v)); ok {
 			t.Errorf("took %s=%q", k, v)
 		}

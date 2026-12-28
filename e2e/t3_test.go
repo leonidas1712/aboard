@@ -17,9 +17,13 @@ import (
 // t3Thread puts a session inside a T3 Code thread: the variables T3 sets, a t3 command
 // that keeps what it is sent, and a data folder that names server as T3's process. The
 // harness here is this test's process, so its parent stands for T3.
-func t3Thread(t *testing.T, server int) (vars []string, sent func() string) {
+func t3Thread(t *testing.T, e *env, server int) (vars []string, sent func() string) {
 	t.Helper()
 	dir := t.TempDir()
+	bin := filepath.Join(e.home, ".t3", "bin")
+	if err := os.MkdirAll(bin, 0o700); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.MkdirAll(filepath.Join(dir, "userdata"), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -30,7 +34,7 @@ func t3Thread(t *testing.T, server int) (vars []string, sent func() string) {
 	log := filepath.Join(dir, "sent")
 	for path, text := range map[string]string{
 		filepath.Join(dir, "userdata", "server-runtime.json"): string(runtime),
-		filepath.Join(dir, "t3"): `#!/bin/sh
+		filepath.Join(bin, "t3"): `#!/bin/sh
 if [ "$2" = show ]; then echo "{\"thread\":{\"threadId\":\"$3\",\"pendingRequestCount\":0}}"
 else cat >> ` + log + `; echo "{\"threadId\":\"$3\"}"; fi
 `,
@@ -39,7 +43,7 @@ else cat >> ` + log + `; echo "{\"threadId\":\"$3\"}"; fi
 			t.Fatal(err)
 		}
 	}
-	vars = []string{"T3CODE_THREAD_ID=mcp:thread", "T3CODE_CLI_PATH=" + filepath.Join(dir, "t3"), "T3CODE_HOME=" + dir}
+	vars = []string{"T3CODE_THREAD_ID=mcp:thread", "T3CODE_HOME=" + dir}
 	return vars, func() string {
 		raw, _ := os.ReadFile(filepath.Clean(log))
 		return string(raw)
@@ -67,7 +71,7 @@ func TestMessagesReachAnAgentT3Closed(t *testing.T) {
 			t.Parallel()
 			p := kitProfile(t, name)
 			e := kitEnv(t, p)
-			vars, sent := t3Thread(t, os.Getppid())
+			vars, sent := t3Thread(t, e, os.Getppid())
 			s := e.kitStart(p, kitID(), "startup", vars)
 			kitPair(t, e, s)
 			if name == "claude-code" {
@@ -88,7 +92,7 @@ func TestAnAgentStartedInsideAThreadIsNotTheThread(t *testing.T) {
 	t.Parallel()
 	p := kitProfile(t, "claude-code")
 	e := kitEnv(t, p)
-	vars, _ := t3Thread(t, os.Getpid())
+	vars, _ := t3Thread(t, e, os.Getpid())
 	s := e.kitStart(p, kitID(), "startup", vars)
 	kitPair(t, e, s)
 	// T3 closing its own agent leaves the session open; this one just ends.
