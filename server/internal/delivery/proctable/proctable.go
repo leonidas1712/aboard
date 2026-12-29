@@ -66,7 +66,34 @@ const maxDepth = 16
 // isn't a shell or a wrapper. ok is false when there is none, or the process table
 // can't be read here.
 func Harness() (p delivery.Process, ok bool) {
-	pid := os.Getppid()
+	return above(os.Getppid())
+}
+
+// Parent returns the process that started a harness, past the shells and wrappers in
+// between, and past the node script that starts Codex's program. Any other node process
+// may be a harness itself.
+func Parent(harness int) (p delivery.Process, ok bool) {
+	in, err := lookup(harness)
+	if err != nil {
+		return delivery.Process{}, false
+	}
+	p, ok = above(in.ppid)
+	if !ok || baseName(in.name) != "codex" {
+		return p, ok
+	}
+	launcher, err := lookup(p.PID)
+	if err != nil || baseName(launcher.name) != "node" {
+		return p, ok
+	}
+	args, _ := Args(p.PID)
+	if len(args) < 2 || !strings.HasPrefix(filepath.Base(args[1]), "codex") {
+		return p, ok
+	}
+	return above(launcher.ppid)
+}
+
+// above returns the nearest process that isn't a shell or a wrapper, from pid up.
+func above(pid int) (p delivery.Process, ok bool) {
 	for range maxDepth {
 		if pid <= 1 {
 			return delivery.Process{}, false

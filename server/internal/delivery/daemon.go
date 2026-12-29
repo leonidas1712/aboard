@@ -33,6 +33,8 @@ type Config struct {
 	// adapters whose agent references are already trusted, such as contract fixtures.
 	ResolveAgent func(context.Context, AgentRef) (AgentRef, error)
 	Adapters     []Adapter
+	// Hosts finds the sessions reached through the app they run in. Nil means none are.
+	Hosts Hosts
 	// Connect returns the connection to one server. It is called once per server URL,
 	// when the first agent on that server is bound.
 	Connect func(serverURL string) Server
@@ -408,7 +410,7 @@ func (d *Daemon) recoverHanded(ctx context.Context, records []SessionRecord, del
 		if dl.State != StateHanded {
 			continue
 		}
-		if a, ok := d.adapters[dl.Session.Harness]; ok && a.WaitsForIdle() && open[dl.Session] {
+		if a, ok := d.adapterFor(dl.Session); ok && a.WaitsForIdle() && open[dl.Session] {
 			continue
 		}
 		dl.State, dl.UpdatedAt = StatePending, d.cfg.Clock.Now()
@@ -426,8 +428,19 @@ func (d *Daemon) recoverHanded(ctx context.Context, records []SessionRecord, del
 // openStates are every delivery state except done.
 var openStates = []State{StatePending, StateHanded, StateConfirmed, StateRetry, StateHeld, StateAttention, StateSkipped}
 
-func (d *Daemon) newSessionLocked(key SessionKey) *session {
+// adapterFor is how a session is reached: through the app it runs in, else its harness.
+func (d *Daemon) adapterFor(key SessionKey) (Adapter, bool) {
 	ad, ok := d.adapters[key.Harness]
+	if ok && d.cfg.Hosts != nil {
+		if hosted, in := d.cfg.Hosts.Host(key); in {
+			return hosted, true
+		}
+	}
+	return ad, ok
+}
+
+func (d *Daemon) newSessionLocked(key SessionKey) *session {
+	ad, ok := d.adapterFor(key)
 	if !ok {
 		return nil
 	}

@@ -99,11 +99,24 @@ func runHook(ctx context.Context, a *app, args []string) error {
 	case harness.OpPrompt:
 		hookErr = h.turnStart(ctx, call.Wake)
 	case harness.OpWait:
-		return h.stop(ctx)
+		a.inT3(h.request(delivery.OpWait))
+		if a.t3Server == nil || name == "codex" {
+			return h.stop(ctx)
+		}
+		// T3 starts the next turn itself, so nothing waits. The wait of a session-start
+		// hook, which names a source, ends no turn.
+		if in.Source == "" {
+			_, hookErr = h.call(ctx, delivery.OpTurnEnd)
+		}
 	case harness.OpTurnEnd:
 		_, hookErr = h.call(ctx, delivery.OpTurnEnd)
 	case harness.OpEnd:
-		_, hookErr = h.call(ctx, delivery.OpEnd)
+		op := delivery.OpEnd
+		a.inT3(h.request(op))
+		if a.t3Server != nil {
+			op = delivery.OpTurnEnd // T3 closed an idle agent, and starts it again for a message
+		}
+		_, hookErr = h.call(ctx, op)
 	case harness.OpTool:
 		hookErr = h.tool(ctx)
 	case harness.OpMarkSubagent:
@@ -500,7 +513,7 @@ func (h hookCall) stop(ctx context.Context) error {
 			}
 			continue
 		}
-		req := withHarnessProcess(h.request(delivery.OpWait))
+		req := withHarnessProcess(h.a.inT3(h.request(delivery.OpWait)))
 		req.V, req.Resumed, req.Started = delivery.ProtocolVersion, resumed, h.started
 		stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
 		code, done, starting := h.waitOn(conn, req)

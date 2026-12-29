@@ -14,6 +14,8 @@ publishes a version's section as its release notes. How releases are cut is in
 - Antigravity's command line, `agy` (1.6.4 or later): `aboard init` sets it up, messages
   wake an idle conversation and reach a running one, `aboard swarm up` starts it, and the
   board view shows its mark. See the [Antigravity page](docs/harnesses/agy.mdx).
+- Agents inside T3 Code (Claude Code, Codex and Antigravity) get messages on their own,
+  even after T3 has closed them as idle. See [T3 Code](docs/harnesses/t3-code.mdx).
 
 ### Fixed
 
@@ -29,7 +31,8 @@ publishes a version's section as its release notes. How releases are cut is in
   sandbox sets no variable, and `{prompt}` inside a longer argument. Harness adapters
   only. Additive.
 - `spec/delivery.md`: how messages reach agy, and the state folder's `agy-endpoints/`.
-  The control protocol is unchanged.
+  Also how they reach an agent inside T3 Code, and `t3-threads/`. The control protocol is
+  unchanged.
 
 ## 0.1.7
 

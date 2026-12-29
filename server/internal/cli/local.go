@@ -108,6 +108,7 @@ func (a *app) startLocal(p paths) error {
 		Args:        []string{exe, "serve"},
 		Stdout:      logFile,
 		Stderr:      logFile,
+		Env:         daemonEnvironment(os.Environ()),
 		SysProcAttr: &syscall.SysProcAttr{Setsid: true},
 	}
 	if err := cmd.Start(); err != nil {

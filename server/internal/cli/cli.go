@@ -95,6 +95,8 @@ type app struct {
 	homeAddr         string
 	// probedSandbox is the harness sandbox a refused connection showed, once looked for.
 	probedSandbox *string
+	// t3Server is the T3 Code process that runs this command's session, if one does.
+	t3Server *delivery.Process
 	// harnesses are the harnesses Aboard knows, once listed.
 	harnesses harness.Set
 	// deadline, when set, replaces the timeout one request gets, and askLine replaces

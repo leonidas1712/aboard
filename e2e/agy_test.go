@@ -81,14 +81,7 @@ func (e *env) installAgy() {
 	}
 }
 
-func agyProfile(t *testing.T) support.Profile {
-	t.Helper()
-	all, err := support.Profiles()
-	if err != nil {
-		t.Fatal(err)
-	}
-	return all[slices.IndexFunc(all, func(p support.Profile) bool { return p.Harness == "agy" })]
-}
+func agyProfile(t *testing.T) support.Profile { return kitProfile(t, "agy") }
 
 // agy gives the address that wakes a conversation only to the commands its agent runs.
 // When the recorded one stops working, as after agy resumes the conversation in a new
