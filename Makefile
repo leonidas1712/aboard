@@ -234,10 +234,12 @@ install: web
 SOURCE_VERSION = $(shell sed -n 's/^var version = "\(.*\)"$$/\1/p' server/internal/cli/build.go)
 DEV_VERSION    = $(SOURCE_VERSION)+dev.$(shell git rev-parse --short=12 HEAD)$(if $(shell git status --porcelain),.dirty)
 
+CLI_PKG        = github.com/leonidas1712/aboard/server/internal/cli
+
 ## dev: build this checkout into ./.bin/aboard as a dev build, with the UI if web/out exists
 dev:
 	@tags=""; if [ -d web/out ]; then tags="-tags ui"; fi; \
-	go build $$tags -ldflags "-X github.com/leonidas1712/aboard/server/internal/cli.version=$(DEV_VERSION)" \
+	go build $$tags -ldflags "-X $(CLI_PKG).version=$(DEV_VERSION) -X $(CLI_PKG).commit=$$(git rev-parse HEAD) -X $(CLI_PKG).commitTime=$$(git log -1 --format=%cI)" \
 		-o $(BIN)/aboard ./server/cmd/aboard; \
 	echo "Built $(BIN)/aboard $(DEV_VERSION)$${tags:+ with the web UI}"
 

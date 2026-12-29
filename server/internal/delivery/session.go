@@ -131,13 +131,15 @@ type session struct {
 
 	runtimeHookBoot      string
 	runtimeExtensionBoot string
-	boot                 string
-	folder               string
-	codexHome            string
-	deliveryWarning      string
-	locationBoot         string
-	locationEpoch        atomic.Uint64
-	open                 bool
+	// runtimeHookProcess is the process whose hook, sent with no boot id, was seen.
+	runtimeHookProcess *Process
+	boot               string
+	folder             string
+	codexHome          string
+	deliveryWarning    string
+	locationBoot       string
+	locationEpoch      atomic.Uint64
+	open               bool
 	// started is true once the session has been open, so a register that opens it again
 	// is a resume, not a new session.
 	started bool
@@ -526,9 +528,7 @@ func (s *session) onRequest(ctx context.Context, req Request) Response {
 		ok.Agents = append(ok.Agents, s.agentRefs()...)
 		ok.Capabilities = negotiatedCapabilities(s.ext)
 	}
-	if runtimeHook && s.open && req.Boot == s.boot {
-		s.runtimeHookBoot = s.boot
-	}
+	s.noteRuntimeHook(req, runtimeHook)
 	s.noteLocation(ctx, req)
 	return ok
 }
@@ -670,7 +670,7 @@ func (s *session) event(ctx context.Context, boot string) {
 // newBoot records that the session's process changed. Bundles handed to the old process
 // were never confirmed, so they are handed again.
 func (s *session) newBoot(ctx context.Context, boot string) {
-	s.runtimeHookBoot, s.runtimeExtensionBoot = "", ""
+	s.runtimeHookBoot, s.runtimeExtensionBoot, s.runtimeHookProcess = "", "", nil
 	s.boot = boot
 	s.saveSession(ctx)
 	s.unhand(ctx)
@@ -689,7 +689,7 @@ func (s *session) unhand(ctx context.Context) {
 
 func (s *session) setOpen(ctx context.Context, open bool) {
 	if !open {
-		s.runtimeHookBoot, s.runtimeExtensionBoot = "", ""
+		s.runtimeHookBoot, s.runtimeExtensionBoot, s.runtimeHookProcess = "", "", nil
 		s.locationEpoch.Add(1)
 		// A session that closed starts no turn; what it was handed isn't stalled.
 		s.forgetAwaiting()
@@ -816,9 +816,7 @@ func (s *session) onWait(ctx context.Context, req Request, w *waiter) {
 	if !s.open {
 		s.setOpen(ctx, true)
 	}
-	if runtimeHook && req.Boot == s.boot {
-		s.runtimeHookBoot = s.boot
-	}
+	s.noteRuntimeHook(req, runtimeHook)
 	s.refreshAll(true)
 }
 
@@ -2250,7 +2248,13 @@ func newAgentState(ref AgentRef, adopting bool) *agentState {
 
 // Runtime setup is a fresh local observation, never persisted delivery evidence.
 func (s *session) runtimeReady() bool {
-	if !s.open || s.boot == "" {
+	if !s.open {
+		return false
+	}
+	if s.runtimeHookProcess != nil && s.proc != nil && *s.runtimeHookProcess == *s.proc {
+		return true
+	}
+	if s.boot == "" {
 		return false
 	}
 	if s.runtimeHookBoot == s.boot {
@@ -2264,6 +2268,20 @@ func (s *session) runtimeReady() bool {
 		return false
 	default:
 		return true
+	}
+}
+
+// noteRuntimeHook records that the session's hooks run. current is currentRuntimeHook's
+// answer from before the request was applied. A hook of a harness that can't hand its
+// hooks a boot id is told by the process it runs under.
+func (s *session) noteRuntimeHook(req Request, current bool) {
+	switch {
+	case !s.open:
+	case current && req.Boot == s.boot:
+		s.runtimeHookBoot = s.boot
+	case req.RuntimeHook && req.Boot == "" && req.Process != nil && s.proc != nil && *req.Process == *s.proc:
+		p := *req.Process
+		s.runtimeHookProcess = &p
 	}
 }
 

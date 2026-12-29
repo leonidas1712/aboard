@@ -107,3 +107,29 @@ func TestRuntimeReadyObservesActualCurrentBootWaitHook(t *testing.T) {
 		t.Fatal("actual wait hook not observed")
 	}
 }
+
+// agy can't hand its hooks a boot id, so the process they run under tells.
+func TestRuntimeReadyWithoutABootTakesTheSessionsProcess(t *testing.T) {
+	r := newRig(t)
+	first, second := &delivery.Process{PID: 11, Start: 1}, &delivery.Process{PID: 12, Start: 2}
+	send := func(op string, p *delivery.Process, hook bool) delivery.Response {
+		t.Helper()
+		return r.ok(delivery.Request{Op: op, Harness: "codex", Session: "bootless", Process: p, RuntimeHook: hook})
+	}
+	ready := func(why string, want bool) {
+		t.Helper()
+		if got := send(delivery.OpAgents, first, false).RuntimeReady; got != want {
+			t.Fatalf("%s: runtime_ready=%v, want %v", why, got, want)
+		}
+	}
+	send(delivery.OpRegister, first, false)
+	ready("a command registered the session", false)
+	send(delivery.OpTurnStart, second, true)
+	ready("another process's hook", false)
+	send(delivery.OpTurnStart, first, true)
+	ready("the session's own hook", true)
+	r.bind("codex", "bootless", reviewer)
+	ready("the session joined a board", true)
+	send(delivery.OpRegister, second, false)
+	ready("a new process whose hooks haven't run", false)
+}

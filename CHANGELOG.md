@@ -19,11 +19,18 @@ publishes a version's section as its release notes. How releases are cut is in
 
 ### Fixed
 
+- `aboard setup` with an invite finishes in agy and Codex once their hooks have run, and
+  no longer keeps asking for a restart.
+- An aboard installed with `scripts/install-source` replaces the running server and
+  daemon by itself. Its builds didn't say which commit they were from.
 - `aboard setup` with an invite no longer uses the invite up when the harness's sandbox
   blocks the network, so the same command finishes once it runs outside the sandbox.
 
 ### Contract changes
 
+- `spec/control.md`: a hook that sends no boot id establishes `runtime_ready` when it runs
+  under the session's own process. Affects harness adapters whose hooks get no boot id.
+  Additive.
 - `spec/cli.yaml`: `agy` joins the harness names in the output of `init`, `uninstall`
   and `status`. Scripts that list the names see one more. Additive.
 - `spec/harness-profile.schema.json`: the hooks format `named-json`, the allow-rule format

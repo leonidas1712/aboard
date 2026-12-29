@@ -111,3 +111,33 @@ func TestSetupBlockedByTheSandboxFinishesOutsideIt(t *testing.T) {
 		}
 	}
 }
+
+// agy and Codex hand their hooks no boot id. Once a hook has run in the session, setup
+// knows the hooks work and finishes, rather than asking for a restart again.
+func TestSetupFinishesOnceTheSessionsHooksRun(t *testing.T) {
+	t.Parallel()
+	tm := newTeam(t)
+	board := tm.newBoard(tm.admin, "private")
+	for _, name := range []string{"agy", "codex"} {
+		p := kitProfile(t, name)
+		link := field(t, tm.admin.run("invite", "--person", "--board", board, "--json").json(t), "link").(string)
+		person := newPersonHome(t, "maya")
+		id := kitID()
+		vars := append([]string{p.Identity.Env + "=" + id}, kitFakes[name].env...)
+		if p.Identity.RootEnv != "" {
+			vars = append(vars, p.Identity.RootEnv+"="+id)
+		}
+		s := &kitSession{session: &session{e: person, harness: name, id: id, vars: vars}, p: p}
+		first := s.run("setup", link, "--handle", "maya-"+name, "--json")
+		if v := first.json(t); field(t, v, "steps.3.state") == "complete" || !strings.Contains(field(t, v, "next.resume").(string), "estart") {
+			t.Fatalf("%s: new hooks should need a restart\n%s", name, first)
+		}
+		if r := s.op("prompt", ""); r.code != 0 {
+			t.Fatalf("%s: the hook failed\n%s", name, r)
+		}
+		done := s.run("setup", "--continue", "--handle", "maya-"+name, "--json")
+		if v := done.json(t); field(t, v, "steps.3.state") != "complete" || strings.Contains(field(t, v, "next.resume").(string), "estart") {
+			t.Fatalf("%s: setup should finish once the hooks have run\n%s", name, done)
+		}
+	}
+}

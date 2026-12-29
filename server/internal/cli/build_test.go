@@ -71,3 +71,13 @@ func TestBuildNamesTellTwoBuildsOfOneVersionApart(t *testing.T) {
 		t.Errorf("dev builds: %q and %q", by, now)
 	}
 }
+
+// Go records no commit for a build in a Git worktree, so make dev names it.
+func TestABuildCanBeToldItsCommit(t *testing.T) {
+	commit, commitTime = "3f9a0c1e2b4d", "2026-10-01T20:00:00+08:00"
+	t.Cleanup(func() { commit, commitTime = "", "" })
+	b := currentBuild()
+	if b.Commit != commit || !b.CommitTime.Equal(time.Date(2026, 10, 1, 12, 0, 0, 0, time.UTC)) {
+		t.Fatalf("%+v", b)
+	}
+}

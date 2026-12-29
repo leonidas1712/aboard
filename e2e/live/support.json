@@ -34,13 +34,13 @@
           "test": "TestBriefGetEditPutFromTheHarness/agy"
         },
         "BrowserApprovedInviteReachesItsOriginalSession": {
-          "result": "fail",
+          "result": "pass",
           "date": "2026-12-29",
           "version": "1.6.4",
           "test": "TestBrowserApprovedInviteReachesItsOriginalSession/agy"
         },
         "InvitedSetupVerifiesTwoPeopleExactSessions": {
-          "result": "fail",
+          "result": "pass",
           "date": "2026-12-29",
           "version": "1.6.4",
           "test": "TestInvitedSetupVerifiesTwoPeopleExactSessions/agy"
@@ -203,9 +203,9 @@
         }
       },
       "handover": {
-        "aboard_ms": 2007,
-        "harness_ms": 115,
-        "deliveries": 9,
+        "aboard_ms": 2013,
+        "harness_ms": 124,
+        "deliveries": 2,
         "date": "2026-12-29"
       }
     },
