@@ -253,7 +253,7 @@ HARNESS=<name>`). The table below is generated from those results.
 
 Live evidence:
 
-- Antigravity: proven on 1.6.4, 2026-12-29; a delivery typically began 2.0 s after its message was posted, and Antigravity confirmed it 0.1 s later (median of 9, 2026-12-29).
+- Antigravity: proven on 1.6.4, 2026-12-29; a delivery typically began 2.0 s after its message was posted, and Antigravity confirmed it 0.1 s later (median of 2, 2026-12-29).
 - Claude Code: proven on 2.1.312, 2.1.358, 2026-10-29 to 2026-12-29; a delivery typically began 2.0 s after its message was posted, and Claude Code confirmed it 1.5 s later (median of 3, 2026-12-29).
 - Codex: proven on 0.160.0, 0.180.0, 2026-10-10 to 2026-12-29; a delivery typically began 2.0 s after its message was posted, and Codex confirmed it 0.3 s later (median of 3, 2026-12-29).
 - omp: proven on 18.5.1, 19.8.6, 2026-10-10 to 2026-12-29; a delivery typically began 2.0 s after its message was posted, and omp confirmed it 0.0 s later (median of 3, 2026-12-29).
