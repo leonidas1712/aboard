@@ -133,9 +133,27 @@ func TestOnlyAUsableThreadIsTaken(t *testing.T) {
 	if _, ok := t3.FromEnv(with("", "")); !ok {
 		t.Fatal("a T3 thread's variables weren't taken")
 	}
-	for k, v := range map[string]string{t3.ThreadEnv: "--base-dir", t3.HomeEnv: ""} {
+	for k, v := range map[string]string{t3.ThreadEnv: "--base-dir", t3.HomeEnv: "x"} {
 		if _, ok := t3.FromEnv(with(k, v)); ok {
 			t.Errorf("took %s=%q", k, v)
+		}
+	}
+}
+
+// The desktop app names its data folder only when a person chose one.
+func TestT3sDefaultFolderIsUsed(t *testing.T) {
+	for name, c := range map[string]struct {
+		env  map[string]string
+		home string
+	}{
+		"a thread":            {map[string]string{"HOME": "/u", t3.ThreadEnv: "one"}, "/u/.t3"},
+		"Codex's hooks":       {map[string]string{"HOME": "/u", t3.CommandEnv: "/u/.t3/bin/t3"}, "/u/.t3"},
+		"a folder they chose": {map[string]string{"HOME": "/u", t3.ThreadEnv: "one", t3.HomeEnv: "/x"}, "/x"},
+		"outside T3":          {map[string]string{"HOME": "/u"}, ""},
+	} {
+		th, ok := t3.FromEnv(func(k string) string { return c.env[k] })
+		if ok != (c.home != "") || th.Home != c.home {
+			t.Errorf("%s: %+v %v", name, th, ok)
 		}
 	}
 }

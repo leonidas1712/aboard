@@ -21,10 +21,12 @@ import (
 	"github.com/leonidas1712/aboard/server/internal/delivery"
 )
 
-// The variables T3 gives the harnesses it starts. Codex's hooks have all but the thread.
+// The variables T3 gives the harnesses it starts. Codex's hooks have all but the thread,
+// and HomeEnv is there only when a person chose T3's data folder.
 const (
-	ThreadEnv = "T3CODE_THREAD_ID"
-	HomeEnv   = "T3CODE_HOME"
+	ThreadEnv  = "T3CODE_THREAD_ID"
+	HomeEnv    = "T3CODE_HOME"
+	CommandEnv = "T3CODE_CLI_PATH"
 )
 
 // Thread is a T3 thread and how to reach the T3 that runs it. It holds no credential.
@@ -39,6 +41,9 @@ type Thread struct {
 // T3; ID is empty where T3 doesn't say which thread it is.
 func FromEnv(getenv func(string) string) (th Thread, ok bool) {
 	th = Thread{ID: getenv(ThreadEnv), Home: getenv(HomeEnv)}
+	if home := getenv("HOME"); th.Home == "" && home != "" && (th.ID != "" || getenv(CommandEnv) != "") {
+		th.Home = filepath.Join(home, ".t3") // T3's default
+	}
 	return th, filepath.IsAbs(th.Home) && (th.ID == "" || threadID.MatchString(th.ID))
 }
 

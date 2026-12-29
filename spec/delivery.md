@@ -644,8 +644,9 @@ T3 Code is an app that starts Claude Code, Codex and agy itself and closes an id
 after a few minutes. For a session that runs there, the daemon uses T3's command in place
 of the harness's own way in, whatever the harness.
 
-T3 sets `T3CODE_THREAD_ID` and `T3CODE_HOME` for the agents it starts. A command or hook
-that has them records the thread in
+T3 sets `T3CODE_THREAD_ID` and `T3CODE_CLI_PATH` for the agents it starts, and
+`T3CODE_HOME` when its person chose a data folder; without it the folder is `~/.t3`. A
+command or hook that has them records the thread in
 `t3-threads/<harness>-<session>.json` in the state folder (mode 0600): the thread,
 T3's data folder and T3's process. It holds no credential. It records only when T3's process,
 named in `userdata/server-runtime.json` of its data folder, is what started the harness:
