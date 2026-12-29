@@ -5,8 +5,10 @@ package e2e
 import (
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -50,6 +52,27 @@ else cat >> ` + log + `; echo "{\"threadId\":\"$3\"}"; fi
 	}
 }
 
+// starter is the process that started this one, past the shells CI runs the tests from:
+// aboard looks past them too.
+func starter(t *testing.T) int {
+	t.Helper()
+	for pid := os.Getppid(); pid > 1; {
+		out, err := exec.CommandContext(t.Context(), "ps", "-o", "ppid=,comm=", "-p", strconv.Itoa(pid)).Output() //nolint:gosec // a process id
+		f := strings.Fields(string(out))
+		if err != nil || len(f) < 2 {
+			t.Fatalf("read process %d: %q %v", pid, out, err)
+		}
+		if !slices.Contains([]string{"sh", "bash", "dash", "zsh"}, strings.TrimPrefix(filepath.Base(f[1]), "-")) {
+			return pid
+		}
+		if pid, err = strconv.Atoi(f[0]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Fatal("only shells started this test")
+	return 0
+}
+
 func kitProfile(t *testing.T, harness string) support.Profile {
 	t.Helper()
 	all, err := support.Profiles()
@@ -71,7 +94,7 @@ func TestMessagesReachAnAgentT3Closed(t *testing.T) {
 			t.Parallel()
 			p := kitProfile(t, name)
 			e := kitEnv(t, p)
-			vars, sent := t3Thread(t, e, os.Getppid())
+			vars, sent := t3Thread(t, e, starter(t))
 			s := e.kitStart(p, kitID(), "startup", vars)
 			kitPair(t, e, s)
 			if name == "claude-code" {
