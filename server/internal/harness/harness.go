@@ -59,6 +59,26 @@ type HookTrustChecker interface {
 	HookTrustChecks(context.Context, Env, []string, []string) []CheckResult
 }
 
+// HookDialect is a harness whose hooks don't speak the input and output Claude Code and
+// Codex share.
+type HookDialect interface {
+	// DecodeHookInput reads a hook's standard input.
+	DecodeHookInput(data []byte) (HookInput, error)
+	// HookContext is the output of a prompt or tool hook that adds text to the turn.
+	HookContext(text string) any
+}
+
+// SessionReacher is a harness whose sessions are reached at an address only a command
+// the agent runs can see. Aboard keeps it in dir, the machine's private state.
+type SessionReacher interface {
+	// NoteSession records how to reach the session the command runs in, if its
+	// environment says, for proc, the harness process it runs under.
+	NoteSession(e Env, dir string, proc delivery.Process, alive func(delivery.Process) bool) error
+	// Reachable reports whether a recorded address belongs to proc, the process the
+	// session runs in now.
+	Reachable(dir, session string, proc delivery.Process) bool
+}
+
 // Scopes aboard init installs in: under the home directory for every project, or under
 // the working directory for that project only.
 const (
@@ -112,12 +132,22 @@ const (
 type Item struct {
 	InstallSpec
 	// Path is where it goes in this scope. An allow rule without a path goes in the
-	// hooks file; a consent step has none.
+	// hooks file, unless its format is json; a consent step has none.
 	Path string
 	// Data is what Aboard writes to a file it owns: the skill, a file, or the file
 	// holding an allow rule.
 	Data []byte
 }
+
+// Formats of files aboard init shares with the person.
+const (
+	FormatJSON      = "json"
+	FormatNamedJSON = "named-json"
+)
+
+// Shared reports whether an allow rule goes in permissions.allow of a settings file of
+// its own path, which it shares with the person.
+func (it Item) Shared() bool { return it.Kind == ItemAllowRule && it.Format == FormatJSON }
 
 // Find returns the first item of a kind.
 func Find(items []Item, kind ItemKind) (Item, bool) {
@@ -142,6 +172,9 @@ type Hook struct {
 	Arg string
 	// Matcher is the matcher of the hook's group, such as Bash, or "" for none.
 	Matcher string
+	// Named is true for a file in the named-json format: Aboard's hooks are the entries
+	// of its own top-level key, listed by event with no groups.
+	Named   bool
 	Handler Handler
 }
 
@@ -220,6 +253,8 @@ const (
 	// OpMarkSubagent marks an aboard command a subagent is about to run as the
 	// subagent's, so it can't act as the parent.
 	OpMarkSubagent Op = "mark-subagent"
+	// OpNone does nothing: the harness ran the hook at a point another hook handles.
+	OpNone Op = "none"
 )
 
 // SubagentEnv is the variable that marks a command as run by a subagent of the session
@@ -241,6 +276,9 @@ type HookInput struct {
 	// ToolInput is the input of the tool about to run, on a pre-tool hook. For a shell
 	// command it holds the command and the tool's other settings.
 	ToolInput json.RawMessage `json:"tool_input"`
+	// ModelCalls is how many times the turn has called the model already, for a harness
+	// whose one event covers both a turn's start (0) and each step after it; else nil.
+	ModelCalls *int `json:"-"`
 }
 
 // Call is what one hook does.

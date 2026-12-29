@@ -109,18 +109,19 @@ func (g *Generic) versionMatters() bool {
 // names an event the installed harness may not know. Newest gives every hook.
 func (g *Generic) Hooks(exe, version string) []Hook {
 	var hooks []Hook
+	named := slices.ContainsFunc(g.profile.Install, func(s InstallSpec) bool { return s.Kind == ItemHooks && s.Format == FormatNamedJSON })
 	for _, s := range g.profile.Delivery.Hooks {
 		if s.Until != "" && g.runs(version, s.Until) {
 			continue
 		}
 		h := Handler{Type: "command", Command: ShellWord(exe) + " hook " + g.profile.Harness + " " + s.Run, Timeout: s.Timeout, Options: s.Options}
 		if g.runs(version, s.Since) {
-			hooks = append(hooks, Hook{Event: s.Event, Arg: s.Run, Matcher: s.Matcher, Handler: h})
+			hooks = append(hooks, Hook{Event: s.Event, Arg: s.Run, Matcher: s.Matcher, Named: named, Handler: h})
 			continue
 		}
 		for _, f := range s.Fallback {
 			if g.runs(version, f.Since) {
-				hooks = append(hooks, Hook{Event: f.Event, Arg: s.Run, Matcher: s.Matcher, Handler: h})
+				hooks = append(hooks, Hook{Event: f.Event, Arg: s.Run, Matcher: s.Matcher, Named: named, Handler: h})
 			}
 		}
 	}
@@ -170,7 +171,7 @@ func (g *Generic) Items(e Env, scope string) []Item {
 		switch {
 		case s.Kind == ItemSkill:
 			it.Data = skill.Skill
-		case s.Kind == ItemAllowRule && it.Path != "":
+		case s.Kind == ItemAllowRule && it.Path != "" && !it.Shared():
 			it.Data = RulesFile(s.Rule)
 		case s.Kind == ItemFile:
 			it.Data = FillFile(s.Source, e)

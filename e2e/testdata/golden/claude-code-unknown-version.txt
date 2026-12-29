@@ -9,6 +9,7 @@ claude-code, everywhere:
             (couldn't read Claude Code's version, so left out Stop, SessionStart (resume-wait) and PreToolUse, which older versions don't run; aboard doctor says more)
 codex: not chosen
 omp: not found on this machine
+agy: not found on this machine
 Run aboard init --yes --harness claude-code to make these changes.
 ==== aboard init --yes --harness claude-code --json ====
 {
@@ -42,6 +43,11 @@ Run aboard init --yes --harness claude-code to make these changes.
       "name": "omp",
       "detected": false,
       "changes": []
+    },
+    {
+      "name": "agy",
+      "detected": false,
+      "changes": []
     }
   ]
 }
@@ -51,6 +57,7 @@ claude-code, everywhere:
   unchanged ~/.claude/settings.json (hooks)
 codex: not chosen
 omp: not found on this machine
+agy: not found on this machine
 Nothing to change.
 ==== file .claude/settings.json ====
 {
@@ -187,6 +194,13 @@ Setup:  claude-code everywhere
     "level": "warning",
     "message": "omp: not installed",
     "name": "omp"
+  },
+  {
+    "code": "agy_not_installed",
+    "fix": "install Antigravity, or ignore this if you don't use it",
+    "level": "warning",
+    "message": "agy: not installed",
+    "name": "agy_hooks"
   },
   {
     "code": null,

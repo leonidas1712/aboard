@@ -125,6 +125,12 @@ rotate or invalidate it. Each harness's docs page says the same.
   never fall back to the person's own login. omp loads extensions from its agent folder
   as it starts, so every start also checks omp's own list (`/extensions`) holds only the
   project's `aboard`: an extension from the person's `~/.omp` would run inside the test.
+- **agy.** Each test runs agy with a scratch `HOME`, so its settings, hooks, skills and
+  conversations are the test's own. agy keeps its login in the macOS keychain and takes
+  no token from the environment, so the scratch home links to the person's
+  `Library/Keychains`: agy reads its login there, and writes it back when it refreshes
+  it, as it does for the person. The agy tests skip where agy isn't installed or the
+  machine isn't a Mac, and fail when agy isn't signed in.
 - **Every harness.** Harnesses run in the lab's tmux with exactly the lab's environment,
   never the person's shell profile, and with a `HOME` in the lab, so nothing the lab
   runs (aboard, its daemon, the harnesses, their hooks) finds a folder in the person's

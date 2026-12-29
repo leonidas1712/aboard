@@ -58,8 +58,8 @@ identity:
   launched: ABOARD_AGENT in the environment omp is started with, which its commands inherit.
   kind: extension
   precedence: 1
-  # A Codex started from omp's shell inherits ABOARD_SESSION; its own variable wins.
-  yields_to: [CODEX_THREAD_ID]
+  # A Codex or agy started from omp's shell inherits ABOARD_SESSION; its own variable wins.
+  yields_to: [CODEX_THREAD_ID, ANTIGRAVITY_CONVERSATION_ID]
 
 # A subagent's extension binding sees ctx.agent.kind "sub": it never connects, and it
 # prefixes a bash command that runs aboard with export ABOARD_SUBAGENT=<agent id>, so the

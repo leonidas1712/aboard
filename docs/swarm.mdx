@@ -36,7 +36,7 @@ Each agent takes:
 | Key | Meaning |
 | --- | --- |
 | `name` | The agent's name on the board. `swarm up` finds the same seat by it on every run. |
-| `harness` | `claude-code`, `codex` or `omp`. |
+| `harness` | `claude-code`, `codex`, `omp` or `agy`. |
 | `role` | Its role on the board. Default: `member`. |
 | `launcher` | `tmux`, `headless`, or any other launcher; default: the file's `launcher`, else `tmux`. |
 | `model` | The model, passed with the harness's own option (`--model`). |
@@ -258,9 +258,9 @@ A launcher hosts the sessions; aboard does the rest.
 
 | Launcher | Runs each agent | Watch it | Harnesses |
 | --- | --- | --- | --- |
-| `tmux` (built in, the default) | In a window of the swarm's own tmux server | `tmux -L <swarm> attach` | Claude Code, Codex, omp |
-| `headless` (built in) | As a background runner: it waits on the agent's inbox and, when a message concerns the agent, runs one non-interactive turn with the messages as its prompt, resuming the same session | `tail -f` its log (the attach line) | Claude Code (`claude --print`). Codex and omp run their headless turns through ACP, which this launcher doesn't drive, so `swarm up` refuses them with `headless_unsupported` |
-| `herdr` | In a tab of a herdr session of the swarm's own (`herdr --session <swarm>`), never in your own herdr workspaces | `herdr session attach <swarm>` | Claude Code, Codex, omp |
+| `tmux` (built in, the default) | In a window of the swarm's own tmux server | `tmux -L <swarm> attach` | Claude Code, Codex, omp, Antigravity |
+| `headless` (built in) | As a background runner: it waits on the agent's inbox and, when a message concerns the agent, runs one non-interactive turn with the messages as its prompt, resuming the same session | `tail -f` its log (the attach line) | Claude Code (`claude --print`). Codex, omp and Antigravity run their headless turns through ACP, which this launcher doesn't drive, so `swarm up` refuses them with `headless_unsupported` |
+| `herdr` | In a tab of a herdr session of the swarm's own (`herdr --session <swarm>`), never in your own herdr workspaces | `herdr session attach <swarm>` | Claude Code, Codex, omp, Antigravity |
 
 Set one for the whole file with `launcher: herdr`, for one agent with its `launcher`, or
 for this run with `aboard swarm up --launcher herdr`.

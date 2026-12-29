@@ -115,7 +115,7 @@ func TestMain(m *testing.M) {
 	// A test's machine has no omp unless the test puts one there (the conformance kit
 	// does, with a stand-in that only reports its version), so no test runs the person's
 	// own omp or finds it installed.
-	systemPath = withoutCommand(os.Getenv("PATH"), "omp")
+	systemPath = withoutCommand(withoutCommand(os.Getenv("PATH"), "omp"), "agy")
 	fakeHarness = filepath.Join(dir, "fakeharness")
 	fakeBin = filepath.Join(dir, "fakebin")
 	go exitWithParent(owned)
@@ -158,6 +158,7 @@ func buildPrograms(dir string) {
 		{"aboard without Git information", append(race[:3:3], "-buildvcs=false", "-o", filepath.Join(dir, "unstamped", "aboard"), "./server/cmd/aboard")},
 		{"aboard without the race detector", []string{"-tags", "aboard_e2e", "-o", filepath.Join(dir, "plain", "aboard"), "./server/cmd/aboard"}},
 		{"fake codex", []string{"-o", filepath.Join(dir, "fakebin", "codex"), "./e2e/fakecodex"}},
+		{"fake agy", []string{"-o", filepath.Join(dir, "fakeagy", "agy"), "./e2e/fakeagy"}},
 		{"fake harness", []string{"-o", filepath.Join(dir, "fakeharness"), "./e2e/fakeharness"}},
 		// The harnesses swarm up starts: one program that plays claude, codex and omp by
 		// the name it runs as. And herdr's launcher, with a stand-in for herdr.
@@ -231,6 +232,7 @@ func newEnv(t *testing.T) *env {
 		"USER=alex",
 		"PATH=" + fakeBin + string(os.PathListSeparator) + systemPath,
 		"FAKE_CODEX_LOG=" + filepath.Join(home, "fake-codex-queue.jsonl"),
+		"FAKE_AGY_LOG=" + filepath.Join(home, "fake-agy-sent.jsonl"),
 		"FAKE_CODEX_THREADS=" + filepath.Join(home, "fake-codex-threads.json"),
 		"ABOARD_HOME=" + filepath.Join(home, "aboard"),
 		"ABOARD_LOCAL_ADDR=" + e.addr,

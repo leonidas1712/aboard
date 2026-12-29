@@ -53,6 +53,10 @@
       "type": "array",
       "items": { "type": "string" }
     },
+    "sandbox_probe": {
+      "description": "True when the harness runs commands in a sandbox that blocks network access but sets no variable there. A command run in one of its sessions then tries a connection to this machine to tell, and fails with sandbox_blocks_network when even that is refused.",
+      "type": "boolean"
+    },
     "sandbox_fix": {
       "description": "How the person gets the delivery daemon started outside the sandbox, completing \"Either …, so its session-start hook starts the daemon outside the sandbox\".",
       "type": "string"
@@ -107,7 +111,7 @@
       "additionalProperties": false,
       "required": ["start"],
       "properties": {
-        "start": { "$ref": "#/$defs/argv", "description": "Starts a session with a first prompt. An element that is exactly {prompt} is the first prompt, and is left out when there is none." },
+        "start": { "$ref": "#/$defs/argv", "description": "Starts a session with a first prompt. An element that is exactly {prompt} is the first prompt, and is left out when there is none; so is an element that contains it, such as --prompt-interactive={prompt}." },
         "resume": { "$ref": "#/$defs/argv", "description": "Opens an earlier session again by its id, {session}, in a terminal. {prompt} here is never the first prompt again, which the conversation already has: aboard swarm up gives a short note that the session was restarted, so its turn takes the messages that waited. aboard swarm up resumes an agent's last session with it; the live conformance kit too, with no prompt." },
         "model": { "$ref": "#/$defs/argv", "description": "How to choose the model, {model}: put right after the program name in start and resume, followed by the board file's args." },
         "launch": {
@@ -199,7 +203,7 @@
           "description": "When a resumed session's start reaches Aboard. at-open: as it opens. first-turn: only once its first turn starts.",
           "enum": ["at-open", "first-turn"]
         },
-        "subagent_field": { "type": "string", "description": "The hook-input field that is set when a hook fires inside a subagent. Such hooks take nothing: the messages belong to the root conversation." }
+        "subagent_field": { "type": "string", "description": "The hook-input field that tells a hook fired inside a subagent: agent_id, set only there, or rootConversationId, which there differs from the input's conversationId (Antigravity). Such hooks take nothing: the messages belong to the root conversation." }
       }
     },
     "delivery": {
@@ -303,11 +307,11 @@
         "global": { "type": "string", "description": "Where the item goes for every project." },
         "project": { "type": "string", "description": "Where the item goes for this project only, under its directory." },
         "format": {
-          "description": "For hooks, the shared file's format. json: {\"hooks\": {<event>: [{\"hooks\": [<entry>]}]}}, the other keys kept as they are.",
-          "enum": ["json"]
+          "description": "The format of a file shared with the person, whose other content is kept. For hooks, json: {\"hooks\": {<event>: [{\"hooks\": [<entry>]}]}}. named-json: {\"aboard\": {<event>: [<entry>]}}, where each top-level key names one set of hooks (Antigravity). For allow-rule, json: the rule goes in permissions.allow of the JSON settings file at global or project, and a scope without a path has no rule of its own.",
+          "enum": ["json", "named-json"]
         },
         "source": { "type": "string", "description": "For file, the name of the file built into aboard, under adapters/. aboard init writes this machine's aboard binary where the file says {aboard_binary} and the ABOARD_HOME it runs with where it says {aboard_home}, each as the inside of a JSON string." },
-        "rule": { "type": "string", "description": "For allow-rule, the rule exactly as written. Without global and project paths, it goes in permissions.allow of the hooks file. With them, it goes in a file Aboard owns that holds only it, and counts as allowed in any file with the same extension in that folder, since the harness reads them all." },
+        "rule": { "type": "string", "description": "For allow-rule, the rule exactly as written. Without global and project paths, it goes in permissions.allow of the hooks file. With format json, it goes in permissions.allow of the file they name. Otherwise it goes in a file Aboard owns that holds only it, and counts as allowed in any file with the same extension in that folder, since the harness reads them all." },
         "accepts": {
           "description": "For allow-rule, other forms of the rule that already allow aboard.",
           "type": "array",

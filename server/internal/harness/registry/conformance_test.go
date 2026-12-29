@@ -28,7 +28,8 @@ import (
 
 // fakeBin holds stand-ins for harness commands that delivery adapters run: the fake
 // codex from e2e/fakecodex. codexQueueLog is where it records what it queued.
-var fakeBin, codexQueueLog string
+// agySendLog is the same for the fake agy.
+var fakeBin, codexQueueLog, agySendLog string
 
 func TestMain(m *testing.M) {
 	os.Exit(runTests(m))
@@ -42,14 +43,18 @@ func runTests(m *testing.M) int {
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
 	fakeBin = filepath.Join(dir, "bin")
-	build := exec.CommandContext(context.Background(), "go", "build", "-o", filepath.Join(fakeBin, "codex"), "github.com/leonidas1712/aboard/e2e/fakecodex") //nolint:gosec // builds this repository's fake
-	build.Stdout, build.Stderr = os.Stderr, os.Stderr
-	if err := build.Run(); err != nil {
-		fmt.Fprintln(os.Stderr, "build the fake codex:", err)
-		return 1
+	for _, name := range []string{"codex", "agy"} {
+		build := exec.CommandContext(context.Background(), "go", "build", "-o", filepath.Join(fakeBin, name), "github.com/leonidas1712/aboard/e2e/fake"+name) //nolint:gosec // builds this repository's fake
+		build.Stdout, build.Stderr = os.Stderr, os.Stderr
+		if err := build.Run(); err != nil {
+			fmt.Fprintln(os.Stderr, "build the fake "+name+":", err)
+			return 1
+		}
 	}
 	// The adapters run their harness's command from the PATH, in this process.
 	_ = os.Setenv("PATH", fakeBin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	agySendLog = filepath.Join(dir, "agy-sent.jsonl")
+	_ = os.Setenv("FAKE_AGY_LOG", agySendLog)
 	codexQueueLog = filepath.Join(dir, "codex-queue.jsonl")
 	_ = os.Setenv("FAKE_CODEX_LOG", codexQueueLog)
 	_ = os.Setenv("FAKE_CODEX_THREADS", filepath.Join(dir, "codex-threads.json"))
@@ -83,15 +88,51 @@ var adapterFixtures = map[string]func(t *testing.T, h harness.Harness) deliveryt
 			},
 			SubAgent: func(*testing.T) string { return "019a0000-0000-7000-8000-00000000000b" },
 			Absent:   func(*testing.T) string { return "019a0000-0000-7000-8000-0000000000dd" },
-			Received: fakeCodexQueued,
+			Received: func(t *testing.T, id string) []string { return fakeQueued(t, codexQueueLog, id) },
+		}
+	},
+	// agy says a conversation is gone only as it is sent to, so there is no absent one to
+	// validate; the adapter's own tests cover its errors.
+	"agy": func(t *testing.T, h harness.Harness) deliverytest.AdapterFixture {
+		var n atomic.Int64
+		state := t.TempDir()
+		none := func(*testing.T) string { return "" }
+		return deliverytest.AdapterFixture{
+			New: func(t *testing.T) delivery.Adapter {
+				ad := h.Adapter("conformance")
+				sa, ok := ad.(delivery.StateAdapter)
+				if !ok {
+					t.Fatal("agy's adapter doesn't take the state folder")
+				}
+				sa.UseState(state, func(delivery.Process) bool { return true })
+				return ad
+			},
+			Root: func(t *testing.T) string {
+				id := fmt.Sprintf("019a0000-0000-7000-8000-%012d", 2000+n.Add(1))
+				reacher, ok := h.(harness.SessionReacher)
+				if !ok {
+					t.Fatal("agy's harness doesn't record how a session is reached")
+				}
+				env := map[string]string{ //nolint:gosec // the fake agy's token
+					"ANTIGRAVITY_CONVERSATION_ID": id, "ANTIGRAVITY_LS_ADDRESS": "localhost:4000", "ANTIGRAVITY_CSRF_TOKEN": "fake-agy-token",
+				}
+				err := reacher.NoteSession(harness.Env{Getenv: func(k string) string { return env[k] }},
+					state, delivery.Process{PID: 1}, func(delivery.Process) bool { return true })
+				if err != nil {
+					t.Fatal(err)
+				}
+				return id
+			},
+			SubAgent: none, Absent: none,
+			Received: func(t *testing.T, id string) []string { return fakeQueued(t, agySendLog, id) },
 		}
 	},
 }
 
-// fakeCodexQueued returns what the fake codex queued for a thread, in order.
-func fakeCodexQueued(t *testing.T, thread string) []string {
+// fakeQueued returns what a fake harness's command took for a thread, in order.
+func fakeQueued(t *testing.T, log, thread string) []string {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Clean(codexQueueLog))
+	raw, err := os.ReadFile(filepath.Clean(log))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -411,8 +452,8 @@ func checkCapabilities(t *testing.T, h harness.Harness) {
 		t.Errorf("delivery.waiting_notice needs the capability tool-boundary or extension, where the notice is added")
 	}
 	if p.Delivery.Method == "stop-hook" || p.Delivery.Method == "queue" {
-		if !hasOp(p, harness.OpSessionStart) || !hasOp(p, harness.OpEnd) {
-			t.Errorf("delivery %s needs hooks of op session-start and end, which open and close the session", p.Delivery.Method)
+		if !hasOp(p, harness.OpSessionStart) || !hasOp(p, harness.OpEnd) && p.Lifecycle.Liveness != "process" {
+			t.Errorf("delivery %s needs a hook of op session-start, which opens the session, and one of op end or lifecycle.liveness process, which close it", p.Delivery.Method)
 		}
 	}
 	if len(p.Delivery.Hooks) > 0 {
@@ -432,8 +473,8 @@ func checkCapabilities(t *testing.T, h harness.Harness) {
 				t.Errorf("install item of kind file (%s) names no path to install it at", it.Source)
 			}
 		case harness.ItemHooks:
-			if it.Format != "json" {
-				t.Errorf("install item hooks has format %q: aboard merges only json hooks files", it.Format)
+			if it.Format != harness.FormatJSON && it.Format != harness.FormatNamedJSON {
+				t.Errorf("install item hooks has format %q: aboard merges only json and named-json hooks files", it.Format)
 			}
 		case harness.ItemAllowRule:
 			if it.Rule == "" {
@@ -459,8 +500,8 @@ func checkCapabilities(t *testing.T, h harness.Harness) {
 	if hasOp(p, harness.OpMarkSubagent) && p.Lifecycle.SubagentField == "" {
 		t.Errorf("a hook of op mark-subagent needs lifecycle.subagent_field, the hook-input field that names the subagent")
 	}
-	if f := p.Lifecycle.SubagentField; f != "" && f != "agent_id" {
-		t.Errorf("lifecycle.subagent_field %q: the hooks read only agent_id", f)
+	if f := p.Lifecycle.SubagentField; f != "" && f != "agent_id" && f != "rootConversationId" {
+		t.Errorf("lifecycle.subagent_field %q: the hooks read only agent_id and rootConversationId", f)
 	}
 }
 

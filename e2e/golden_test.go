@@ -32,6 +32,8 @@ type goldenCase struct {
 	// dirs are folders the person already had, by path under the home directory, such as
 	// omp's agent folder, which makes omp count as installed.
 	dirs []string
+	// agy puts agy on the machine.
+	agy bool
 }
 
 // personSettings and personHooks are a person's own Claude Code settings and Codex
@@ -70,6 +72,26 @@ const (
           }
         ]
       }
+    ]
+  }
+}
+`
+	personNamedHooks = `{
+  "theirs": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "echo hello"
+      }
+    ]
+  }
+}
+`
+	personAgySettings = `{
+  "colorScheme": "tokyo night",
+  "permissions": {
+    "allow": [
+      "command(git status)"
     ]
   }
 }
@@ -118,13 +140,23 @@ func TestInitWritesExactlyTheGoldenFiles(t *testing.T) {
 			name: "omp-agent-dir", args: []string{"--harness", "omp"},
 			vars: []string{"PI_CODING_AGENT_DIR={HOME}/omp-agent"}, dirs: []string{"omp-agent"},
 		},
-		{name: "all-global-allow", args: []string{"--allow-commands"}, dirs: []string{".omp/agent"}},
+		{agy: true, name: "agy-global", args: []string{"--harness", "agy"}},
+		{agy: true, name: "agy-global-allow", args: []string{"--harness", "agy", "--allow-commands"}},
+		{agy: true, name: "agy-project-allow", args: []string{"--harness", "agy", "--scope", "project", "--allow-commands"}},
+		{agy: true, name: "agy-global-seeded-allow", args: []string{"--harness", "agy", "--allow-commands"}, seed: map[string]string{
+			".gemini/config/hooks.json":             personNamedHooks,
+			".gemini/antigravity-cli/settings.json": personAgySettings,
+		}},
+		{agy: true, name: "all-global-allow", args: []string{"--allow-commands"}, dirs: []string{".omp/agent"}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			e := newEnv(t)
 			e.harnessHome()
+			if c.agy {
+				e.installAgy()
+			}
 			for _, v := range c.vars {
 				e.vars = append(e.vars, strings.ReplaceAll(v, "{HOME}", e.home))
 			}
@@ -181,7 +213,7 @@ func TestInitWritesExactlyTheGoldenFiles(t *testing.T) {
 			}
 			var checks []any
 			for _, ch := range field(t, e.runExit("doctor", "--json").json(t), "checks").([]any) {
-				if name := ch.(map[string]any)["name"].(string); strings.HasPrefix(name, "claude") || strings.HasPrefix(name, "codex") || strings.HasPrefix(name, "omp") {
+				if name := ch.(map[string]any)["name"].(string); strings.HasPrefix(name, "claude") || strings.HasPrefix(name, "codex") || strings.HasPrefix(name, "omp") || strings.HasPrefix(name, "agy") {
 					checks = append(checks, ch)
 				}
 			}
@@ -246,12 +278,12 @@ func goldenInstalledFile(t *testing.T, content string) string {
 }
 
 // goldenFiles reads every file a harness setup can touch: under the home directory,
-// leaving out Aboard's own folder and the fake Codex's records.
+// leaving out Aboard's own folder and the fake Codex's and agy's records.
 func goldenFiles(t *testing.T, e *env) map[string]string {
 	t.Helper()
 	out := map[string]string{}
 	for _, rel := range filesUnder(t, e.home) {
-		if !strings.HasPrefix(rel, "fake-codex-") && !strings.HasPrefix(rel, "aboard/") {
+		if !strings.HasPrefix(rel, "fake-codex-") && !strings.HasPrefix(rel, "fake-agy-") && !strings.HasPrefix(rel, "aboard/") {
 			out[rel] = readFile(t, filepath.Join(e.home, rel))
 		}
 	}

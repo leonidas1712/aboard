@@ -1,13 +1,13 @@
 "use client";
 
 // A member's mark, wherever one shows (GEN-14): an agent's is its harness, an icon on the
-// agent's identity tint, so Claude Code, Codex and omp agents read apart at a glance.
+// agent's identity tint, so agents of different harnesses read apart at a glance.
 // What tells two agents of one harness apart sits on top: the tint, and from 24px up a
 // small badge with the agent's initials. People keep their initials on their tint.
 //
 // The icons are simple original marks that evoke each harness, drawn in currentColor so
 // they take every theme: an asterisk for Claude Code, a hexagon with a prompt for Codex,
-// a pi for omp, and a prompt for anything else. They are not the vendors' logos.
+// a pi for omp, an arch for Antigravity, and a prompt for anything else. They are not the vendors' logos.
 
 import { lab } from "aboard-lab";
 import { type ReactNode, createContext, useContext } from "react";
@@ -39,6 +39,10 @@ const icons: Record<string, ReactNode> = {
       <rect x="7.4" y="7" width="3.2" height="12" rx="1.2" />
       <path d="M13.4 7h3.2v9.4c0 .9.4 1.3 1.3 1.3h1.1V20h-1.8c-2.5 0-3.8-1.2-3.8-3.6z" />
     </g>
+  ),
+  // An arch, both feet on the ground.
+  agy: (
+    <path d="M4 19.5C8.2 17.6 7.6 5 12 5s3.8 12.6 8 14.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
   ),
   // Any other harness: a terminal prompt.
   other: (

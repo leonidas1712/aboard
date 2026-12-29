@@ -87,7 +87,7 @@ tab=$(printf '\t')
 # tabs: name, command, config folder variable, its default under HOME, the variables to
 # drop (space separated) and the login files (space separated). The profiles are the
 # ones the dev build embeds. The contract keeps config_dir optional, but a sandbox can't
-# isolate a harness without it, so a profile without config_dir.env is an error.
+# isolate a harness without it, so one without config_dir.env is left out.
 harness_table() {
 	for f in "$repo"/adapters/*/profile.yaml; do
 		[ -f "$f" ] || continue
@@ -112,10 +112,13 @@ harness_table() {
 		sec == "config_dir" && /^  default:/ { cdef = scalar($0) }
 		sec == "identity" && /^  (env|root_env|env_file):/ { drop = drop " " scalar($0) }
 		END {
-			if (name == "" || cmd == "" || cenv == "") {
-				print "The profile " file " has no harness, command or config_dir.env, so a sandbox cannot isolate it. Add config_dir with env (the variable the harness reads its config folder from) and default (the folder under the home directory); see engineering/adding-a-harness.md." > "/dev/stderr"
+			if (name == "" || cmd == "") {
+				print "The profile " file " has no harness or command; see engineering/adding-a-harness.md." > "/dev/stderr"
 				exit 1
 			}
+			# A harness with no variable for its config folder (agy) would use the real one,
+			# so the sandbox does not set it up.
+			if (cenv == "") exit 0
 			gsub(/^ +/, "", drop)
 			printf "%s\t%s\t%s\t%s\t%s\t%s\n", name, cmd, cenv, cdef, drop, login
 		}' "$f" || exit 1

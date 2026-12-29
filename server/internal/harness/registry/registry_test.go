@@ -44,7 +44,7 @@ func TestEveryProfileMatchesTheSchemaAndIsRegistered(t *testing.T) {
 	for _, f := range files {
 		folders = append(folders, filepath.Dir(f))
 	}
-	if got := Harnesses().Names(); !slices.Equal(got, folders) {
+	if got := slices.Sorted(slices.Values(Harnesses().Names())); !slices.Equal(got, folders) {
 		t.Fatalf("the registry lists %v; adapters/ has profiles for %v", got, folders)
 	}
 	for _, h := range Harnesses() {

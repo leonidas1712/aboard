@@ -5,6 +5,7 @@ package registry
 
 import (
 	"github.com/leonidas1712/aboard/server/internal/harness"
+	"github.com/leonidas1712/aboard/server/internal/harness/agy"
 	"github.com/leonidas1712/aboard/server/internal/harness/claudecode"
 	"github.com/leonidas1712/aboard/server/internal/harness/codex"
 	"github.com/leonidas1712/aboard/server/internal/harness/omp"
@@ -12,5 +13,5 @@ import (
 
 // Harnesses returns every harness, in the order aboard init lists and sets them up.
 func Harnesses() harness.Set {
-	return harness.Set{claudecode.New(), codex.New(), omp.New()}
+	return harness.Set{claudecode.New(), codex.New(), omp.New(), agy.New()}
 }

@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/leonidas1712/aboard/server/internal/delivery"
+	"github.com/leonidas1712/aboard/server/internal/delivery/proctable"
 	"github.com/leonidas1712/aboard/server/internal/harness"
 	"github.com/leonidas1712/aboard/server/internal/harness/registry"
 )
@@ -33,7 +34,29 @@ func (a *app) registry() harness.Set {
 
 // henv is what a harness reads from this command's environment.
 func (a *app) henv() harness.Env {
-	return harness.Env{Getenv: a.env.Getenv, Dir: a.env.Dir}
+	return harness.Env{Getenv: nearestHarness(a.env.Getenv, func() string {
+		p, _ := proctable.Harness()
+		name, _ := proctable.Name(p.PID)
+		return name
+	}), Dir: a.env.Dir}
+}
+
+// nearestHarness hides the variables of an outer harness when both Codex's and agy's are
+// set. Either can start the other, and Codex's app server keeps the variables it started
+// with for every later thread, so they don't say which one runs this command; the
+// process it runs under does.
+func nearestHarness(getenv func(string) string, under func() string) func(string) string {
+	const codex, agy = "CODEX_THREAD_ID", "ANTIGRAVITY_CONVERSATION_ID"
+	if getenv(codex) == "" || getenv(agy) == "" {
+		return getenv
+	}
+	hide := map[string]string{"codex": "ANTIGRAVITY_", "agy": "CODEX_"}[under()]
+	return func(name string) string {
+		if hide != "" && strings.HasPrefix(name, hide) && name != "CODEX_HOME" {
+			return ""
+		}
+		return getenv(name)
+	}
 }
 
 // installEnv is henv with what aboard init writes into the files it installs inside a
@@ -174,6 +197,24 @@ func allowSettings(c *fileChange, rule harness.Item) error {
 	return nil
 }
 
+// sharedRuleChange plans adding an allow rule to a settings file that holds no hooks.
+func sharedRuleChange(it harness.Item) (fileChange, error) {
+	c := fileChange{Path: it.Path, Kind: changeKind(it.Kind), Action: actionCreate, note: it.Note, perm: 0o600}
+	old, err := os.ReadFile(filepath.Clean(it.Path))
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+	case err != nil:
+		return c, fmt.Errorf("read %s: %w", it.Path, err)
+	default:
+		c.Action, c.data = actionUnchanged, old
+		if info, err := os.Stat(it.Path); err == nil {
+			c.perm = info.Mode().Perm()
+		}
+	}
+	err = allowSettings(&c, it)
+	return c, err
+}
+
 // ownedChange plans a file Aboard owns: the skill, a file inside the harness, or the
 // file that holds only an allow rule.
 func ownedChange(it harness.Item, kind string) (fileChange, error) {
@@ -212,8 +253,11 @@ func (a *app) allowedIn(h harness.Harness, scope string) (string, bool) {
 	if !ok {
 		return "", false
 	}
-	if rule.Path == "" {
-		path := a.hooksFile(h, scope)
+	if rule.Path == "" || rule.Shared() {
+		path := rule.Path
+		if !rule.Shared() {
+			path = a.hooksFile(h, scope)
+		}
 		data, err := os.ReadFile(filepath.Clean(path))
 		if err != nil {
 			return "", false

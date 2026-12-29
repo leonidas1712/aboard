@@ -69,7 +69,7 @@ func (s *kitSession) turnStart(t *testing.T) string {
 	if r.code != 0 {
 		t.Fatalf("prompt hook failed\n%s", r)
 	}
-	got := parseToolContext(t, r.stdout)
+	got := kitContext(t, s.p, h, r.stdout)
 	if got.text != "" && got.event != h.Event {
 		t.Fatalf("the prompt hook answered for %q, want the event it ran for, %s", got.event, h.Event)
 	}

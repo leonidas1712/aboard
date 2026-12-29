@@ -21,6 +21,7 @@ codex, in this project:
             SessionEnd: ABOARD_HOME={ABOARD_HOME} {ABOARD} hook codex end
             (Codex 0.159.3 doesn't run Stop (stop-continue) and PostToolUse; aboard doctor says what that leaves out)
 omp: not found on this machine
+agy: not found on this machine
 Codex's sandbox blocks network access, so aboard commands Codex runs can't reach the local server; add --allow-commands to let Codex run them outside its sandbox.
 Run aboard init --yes --scope project to make these changes.
 ==== aboard init --yes --scope project --json ====
@@ -66,6 +67,11 @@ Run aboard init --yes --scope project to make these changes.
       "name": "omp",
       "detected": false,
       "changes": []
+    },
+    {
+      "name": "agy",
+      "detected": false,
+      "changes": []
     }
   ]
 }
@@ -79,6 +85,7 @@ codex, in this project:
   unchanged ~/project/.agents/skills/aboard/SKILL.md (skill)
   unchanged ~/project/.codex/hooks.json (hooks)
 omp: not found on this machine
+agy: not found on this machine
 Codex's sandbox blocks network access, so aboard commands Codex runs can't reach the local server; add --allow-commands to let Codex run them outside its sandbox.
 Nothing to change.
 ==== file .agents/skills/aboard/SKILL.md ====
@@ -509,6 +516,13 @@ Setup:  claude-code everywhere and in this project, codex everywhere and in this
     "name": "omp"
   },
   {
+    "code": "agy_not_installed",
+    "fix": "install Antigravity, or ignore this if you don't use it",
+    "level": "warning",
+    "message": "agy: not installed",
+    "name": "agy_hooks"
+  },
+  {
     "code": null,
     "fix": null,
     "level": "ok",
@@ -521,6 +535,13 @@ Setup:  claude-code everywhere and in this project, codex everywhere and in this
     "level": "ok",
     "message": "codex: skill installed in {HOME}/.agents/skills/aboard/SKILL.md and {HOME}/project/.agents/skills/aboard/SKILL.md",
     "name": "codex_skill"
+  },
+  {
+    "code": null,
+    "fix": null,
+    "level": "ok",
+    "message": "agy: skill installed in {HOME}/project/.agents/skills/aboard/SKILL.md",
+    "name": "agy_skill"
   }
 ]
 ==== aboard uninstall --json: files ====

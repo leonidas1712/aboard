@@ -10,6 +10,7 @@ codex, everywhere:
             SessionEnd: ABOARD_HOME={ABOARD_HOME} {ABOARD} hook codex end
             (Codex 0.159.3 doesn't run Stop (stop-continue) and PostToolUse; aboard doctor says what that leaves out)
 omp: not found on this machine
+agy: not found on this machine
 Codex's sandbox blocks network access, so aboard commands Codex runs can't reach the local server; add --allow-commands to let Codex run them outside its sandbox.
 Run aboard init --yes --harness codex to make these changes.
 ==== aboard init --yes --harness codex --json ====
@@ -44,6 +45,11 @@ Run aboard init --yes --harness codex to make these changes.
       "name": "omp",
       "detected": false,
       "changes": []
+    },
+    {
+      "name": "agy",
+      "detected": false,
+      "changes": []
     }
   ]
 }
@@ -53,6 +59,7 @@ codex, everywhere:
   unchanged ~/.agents/skills/aboard/SKILL.md (skill)
   unchanged ~/.codex/hooks.json (hooks)
 omp: not found on this machine
+agy: not found on this machine
 Codex's sandbox blocks network access, so aboard commands Codex runs can't reach the local server; add --allow-commands to let Codex run them outside its sandbox.
 Nothing to change.
 ==== file .agents/skills/aboard/SKILL.md ====
@@ -203,6 +210,13 @@ Setup:  codex everywhere
     "level": "warning",
     "message": "omp: not installed",
     "name": "omp"
+  },
+  {
+    "code": "agy_not_installed",
+    "fix": "install Antigravity, or ignore this if you don't use it",
+    "level": "warning",
+    "message": "agy: not installed",
+    "name": "agy_hooks"
   },
   {
     "code": null,

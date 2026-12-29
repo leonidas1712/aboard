@@ -183,6 +183,6 @@ func (h hookCall) addedNote(ctx context.Context, always bool) string {
 // session's context.
 func (h hookCall) printAdded(ctx context.Context) {
 	if note := h.addedNote(ctx, true); note != "" {
-		_, _ = fmt.Fprintln(h.a.env.Stdout, note)
+		h.printStart(note)
 	}
 }

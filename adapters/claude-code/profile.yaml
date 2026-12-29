@@ -68,8 +68,9 @@ identity:
   env_file: CLAUDE_ENV_FILE
   # omp sets CLAUDECODE=1 in every command too, and OMPCODE=1. A Codex started inside a
   # Claude Code session inherits ABOARD_SESSION, and CODEX_THREAD_ID is the more
-  # specific marker; the session-start hook unsets an inherited CODEX_THREAD_ID.
-  yields_to: [OMPCODE, CODEX_THREAD_ID]
+  # specific marker; the session-start hook unsets an inherited CODEX_THREAD_ID. The same
+  # holds for agy's ANTIGRAVITY_CONVERSATION_ID.
+  yields_to: [OMPCODE, CODEX_THREAD_ID, ANTIGRAVITY_CONVERSATION_ID]
 
 # Hooks fired inside a subagent carry agent_id; the pre-tool hook marks a subagent's
 # aboard commands with ABOARD_SUBAGENT, so they may only read.

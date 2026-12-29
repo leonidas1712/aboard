@@ -33,20 +33,20 @@ verify. It takes about a minute once aboard is installed.
     <Tabs>
       <Tab title="In your agents">
         **1. Set up your harnesses.** This adds the aboard skill and the delivery hooks
-        (omp: an extension) to Claude Code, Codex and omp on this machine:
+        (omp: an extension) to Claude Code, Codex, omp and Antigravity on this machine:
 
         ```bash
         aboard init --yes --allow-commands
         ```
 
-        `--allow-commands` lets Codex run `aboard`, and nothing else, outside its sandbox,
-        which blocks network access. Restart open sessions so they load the hooks. If an agent
+        `--allow-commands` lets Codex and Antigravity run `aboard`, and nothing else, outside
+        their sandboxes, which block it. Restart open sessions so they load the hooks. If an agent
         can't install or run aboard from its sandbox, run this in your own terminal
         ([the backup](/guides/bring-a-colleague-aboard#if-her-agent-cant-run-aboard)).
         [How it works](/how-it-works) lists what changes and how to undo it.
 
         **2. Ask your first session to pair.** In any session (Claude Code, Codex, omp,
-        OpenCode, Pi, OpenClaw, Hermes), say:
+        Antigravity, OpenCode, Pi, OpenClaw, Hermes), say:
 
         > Pair with another agent on aboard.
 
@@ -231,5 +231,5 @@ Or read on:
 
 Each harness has a page on what `aboard init` changes in it, how messages reach it and
 how to debug it: [Claude Code](/harnesses/claude-code), [Codex](/harnesses/codex),
-[omp](/harnesses/omp) and [any CLI agent](/harnesses/any-agent). `aboard help` lists
+[omp](/harnesses/omp), [Antigravity](/harnesses/agy) and [any CLI agent](/harnesses/any-agent). `aboard help` lists
 every command, and `aboard help <command>` shows one command's flags and examples.

@@ -1,0 +1,254 @@
+==== aboard init --harness agy --allow-commands ====
+claude-code: not chosen
+codex: not chosen
+omp: not found on this machine
+agy, everywhere:
+  create    ~/.gemini/config/skills/aboard/SKILL.md (skill)
+  create    ~/.gemini/config/hooks.json (hooks)
+            SessionStart: ABOARD_HOME={ABOARD_HOME} {ABOARD} hook agy session-start
+            PreInvocation: ABOARD_HOME={ABOARD_HOME} {ABOARD} hook agy prompt
+            PreInvocation: ABOARD_HOME={ABOARD_HOME} {ABOARD} hook agy tool
+            Stop: ABOARD_HOME={ABOARD_HOME} {ABOARD} hook agy stop
+  create    ~/.gemini/antigravity-cli/settings.json (permissions)
+            allow: command(aboard)
+            (agy runs the commands it allows without asking, also outside its sandbox.)
+Run aboard init --yes --harness agy --allow-commands to make these changes.
+==== aboard init --yes --harness agy --allow-commands --json ====
+{
+  "applied": true,
+  "scope": "global",
+  "delivery": null,
+  "allow_commands": true,
+  "harnesses": [
+    {
+      "name": "claude-code",
+      "detected": true,
+      "changes": []
+    },
+    {
+      "name": "codex",
+      "detected": true,
+      "changes": []
+    },
+    {
+      "name": "omp",
+      "detected": false,
+      "changes": []
+    },
+    {
+      "name": "agy",
+      "detected": true,
+      "changes": [
+        {
+          "path": "{HOME}/.gemini/config/skills/aboard/SKILL.md",
+          "kind": "skill",
+          "action": "create"
+        },
+        {
+          "path": "{HOME}/.gemini/config/hooks.json",
+          "kind": "hooks",
+          "action": "create"
+        },
+        {
+          "path": "{HOME}/.gemini/antigravity-cli/settings.json",
+          "kind": "permissions",
+          "action": "create",
+          "allow": [
+            "command(aboard)"
+          ]
+        }
+      ]
+    }
+  ]
+}
+==== aboard init --yes --harness agy --allow-commands (again) ====
+claude-code: not chosen
+codex: not chosen
+omp: not found on this machine
+agy, everywhere:
+  unchanged ~/.gemini/config/skills/aboard/SKILL.md (skill)
+  unchanged ~/.gemini/config/hooks.json (hooks)
+  unchanged ~/.gemini/antigravity-cli/settings.json (permissions)
+Nothing to change.
+==== file .gemini/antigravity-cli/settings.json ====
+{
+  "permissions": {
+    "allow": [
+      "command(aboard)"
+    ]
+  }
+}
+==== file .gemini/config/hooks.json ====
+{
+  "aboard": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "ABOARD_HOME={ABOARD_HOME} {ABOARD} hook agy session-start",
+        "timeout": 30
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "ABOARD_HOME={ABOARD_HOME} {ABOARD} hook agy prompt",
+        "timeout": 10
+      },
+      {
+        "type": "command",
+        "command": "ABOARD_HOME={ABOARD_HOME} {ABOARD} hook agy tool",
+        "timeout": 30
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "ABOARD_HOME={ABOARD_HOME} {ABOARD} hook agy stop",
+        "timeout": 10
+      }
+    ]
+  }
+}
+==== file .gemini/config/skills/aboard/SKILL.md ====
+(the Aboard skill this aboard installs, byte for byte)
+==== install manifest ====
+{
+  "files": [
+    {
+      "path": "{HOME}/.gemini/config/skills/aboard/SKILL.md",
+      "harness": "agy",
+      "scope": "global",
+      "kind": "skill",
+      "version": "{version}",
+      "commit": "{commit}",
+      "sha256": "{sha256}",
+      "created": true
+    },
+    {
+      "path": "{HOME}/.gemini/config/hooks.json",
+      "harness": "agy",
+      "scope": "global",
+      "kind": "hooks",
+      "version": "{version}",
+      "commit": "{commit}",
+      "sha256": "{sha256}",
+      "created": true
+    },
+    {
+      "path": "{HOME}/.gemini/antigravity-cli/settings.json",
+      "harness": "agy",
+      "scope": "global",
+      "kind": "permissions",
+      "version": "{version}",
+      "commit": "{commit}",
+      "sha256": "{sha256}",
+      "created": true,
+      "allow_added": true
+    }
+  ]
+}
+==== aboard status --json: setup ====
+{
+  "global": [
+    "agy"
+  ],
+  "project": []
+}
+==== aboard status: setup line ====
+Setup:  agy everywhere
+==== aboard doctor --json: harness checks ====
+[
+  {
+    "code": "claude_hooks_missing",
+    "fix": "run aboard init",
+    "level": "error",
+    "message": "claude-code: Aboard isn't set up",
+    "name": "claude_hooks"
+  },
+  {
+    "code": "claude_hooks_unsupported",
+    "fix": "update Claude Code to 2.1.312 or later, then run aboard init",
+    "level": "warning",
+    "message": "claude-code: Claude Code 2.1.288 needs an update for full Aboard support, so a resumed session wakes for messages only after its first turn ends",
+    "name": "claude_version"
+  },
+  {
+    "code": null,
+    "fix": null,
+    "level": "ok",
+    "message": "Codex 0.159.3 found; it can receive Aboard messages",
+    "name": "codex"
+  },
+  {
+    "code": "codex_hooks_missing",
+    "fix": "run aboard init",
+    "level": "warning",
+    "message": "codex: Aboard isn't set up, so your messages wait for the end of a turn",
+    "name": "codex_hooks"
+  },
+  {
+    "code": "codex_hooks_unsupported",
+    "fix": "update Codex to 0.160.0 or later, then run aboard init",
+    "level": "warning",
+    "message": "codex: Codex 0.159.3 needs an update for full Aboard support, so messages after a turn ends use Codex's built-in delivery and messages during a turn arrive before the next tool runs",
+    "name": "codex_version"
+  },
+  {
+    "code": "codex_aboard_not_allowed",
+    "fix": "run aboard init --yes --allow-commands",
+    "level": "warning",
+    "message": "codex: no rule allows aboard commands, so Codex runs them in its sandbox, which blocks network access to the local Aboard server",
+    "name": "codex_allow"
+  },
+  {
+    "code": "omp_not_installed",
+    "fix": "install omp, or ignore this if you don't use it",
+    "level": "warning",
+    "message": "omp: not installed",
+    "name": "omp"
+  },
+  {
+    "code": null,
+    "fix": null,
+    "level": "ok",
+    "message": "agy: hooks installed everywhere ({HOME}/.gemini/config/hooks.json)",
+    "name": "agy_hooks"
+  },
+  {
+    "code": null,
+    "fix": null,
+    "level": "ok",
+    "message": "agy: skill installed in {HOME}/.gemini/config/skills/aboard/SKILL.md",
+    "name": "agy_skill"
+  }
+]
+==== aboard uninstall --json: files ====
+[
+  {
+    "action": "delete",
+    "harness": "agy",
+    "kind": "skill",
+    "path": "{HOME}/.gemini/config/skills/aboard/SKILL.md",
+    "reason": null,
+    "scope": "global",
+    "written_by": "{version}"
+  },
+  {
+    "action": "delete",
+    "harness": "agy",
+    "kind": "hooks",
+    "path": "{HOME}/.gemini/config/hooks.json",
+    "reason": null,
+    "scope": "global",
+    "written_by": "{version}"
+  },
+  {
+    "action": "delete",
+    "harness": "agy",
+    "kind": "permissions",
+    "path": "{HOME}/.gemini/antigravity-cli/settings.json",
+    "reason": null,
+    "scope": "global",
+    "written_by": "{version}"
+  }
+]

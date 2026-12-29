@@ -208,6 +208,23 @@ func (p Profile) WaitsForIdle() bool { return p.Has("idle-hook") }
 // Aboard's extension inside the harness.
 func (p Profile) HoldsWhileBusy() bool { return p.Has("idle-hook") || p.Has("extension") }
 
+// QueuesWhenIdle reports whether Aboard holds a busy session's messages itself and puts
+// them in the harness's queue together once the turn has ended: its hooks say when a turn
+// starts and ends, and none waits to continue it.
+func (p Profile) QueuesWhenIdle() bool {
+	_, starts := p.Hook("prompt")
+	_, ends := p.Hook("turn-end")
+	_, waits := p.Hook("wait")
+	return p.Has("queue") && starts && ends && !waits
+}
+
+// NamedHooks reports whether the harness's hooks file names each set of hooks at its top
+// level, rather than holding them all under hooks.
+func (p Profile) NamedHooks() bool {
+	it, _ := p.Item("hooks")
+	return it.Format == "named-json"
+}
+
 // Delivers reports whether the harness has automatic delivery of any kind.
 func (p Profile) Delivers() bool {
 	return p.Has("idle-hook") || p.Has("queue") || p.Has("extension")

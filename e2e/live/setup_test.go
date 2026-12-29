@@ -109,8 +109,12 @@ func invitedSetupProof(t *testing.T, name string, held, wakeOnly bool) {
 		}
 		newcomer.waitFor(2*time.Minute, "a secret-free saved setup continuation", func() bool {
 			data, err := os.ReadFile(filepath.Clean(waitingPath))
+			waiting.Error.Code = "" // an earlier answer's, which decoding the next one would leave
 			if err != nil || json.Unmarshal(data, &waiting) != nil {
 				return false
+			}
+			if waiting.Error.Code == "sandbox_blocks_network" {
+				return false // the agent runs it again outside its sandbox, as the error says
 			}
 			if waiting.Error.Code != "" {
 				t.Fatalf("initial newcomer setup refused: code=%s hint=%s", waiting.Error.Code, waiting.Error.Hint)

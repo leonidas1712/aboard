@@ -7,6 +7,30 @@ delivery daemons, harness adapters) and whether it is additive. The release job
 publishes a version's section as its release notes. How releases are cut is in
 [engineering/release.md](engineering/release.md).
 
+## Unreleased
+
+### Added
+
+- Antigravity's command line, `agy` (1.6.4 or later): `aboard init` sets it up, messages
+  wake an idle conversation and reach a running one, `aboard swarm up` starts it, and the
+  board view shows its mark. See the [Antigravity page](docs/harnesses/agy.mdx).
+
+### Fixed
+
+- `aboard setup` with an invite no longer uses the invite up when the harness's sandbox
+  blocks the network, so the same command finishes once it runs outside the sandbox.
+
+### Contract changes
+
+- `spec/cli.yaml`: `agy` joins the harness names in the output of `init`, `uninstall`
+  and `status`. Scripts that list the names see one more. Additive.
+- `spec/harness-profile.schema.json`: the hooks format `named-json`, the allow-rule format
+  `json`, the subagent field `rootConversationId`, `sandbox_probe` for a harness whose
+  sandbox sets no variable, and `{prompt}` inside a longer argument. Harness adapters
+  only. Additive.
+- `spec/delivery.md`: how messages reach agy, and the state folder's `agy-endpoints/`.
+  The control protocol is unchanged.
+
 ## 0.1.7
 
 New swarms start on the server you chose, failing CI shards show which test failed, and

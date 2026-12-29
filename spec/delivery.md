@@ -72,7 +72,7 @@ what it declares.
 
 | Kind | How a command finds its session | Harness |
 | --- | --- | --- |
-| `env` | A variable the harness sets in every command the agent runs | Codex (`CODEX_THREAD_ID`) |
+| `env` | A variable the harness sets in every command the agent runs | Codex (`CODEX_THREAD_ID`), agy (`ANTIGRAVITY_CONVERSATION_ID`) |
 | `hook` | Only the hooks see the id; the session-start hook writes `ABOARD_SESSION=<harness>:<id>` and `ABOARD_BOOT` to the session's environment file, which the harness loads into every command | Claude Code (`CLAUDE_ENV_FILE`) |
 | `extension` | Aboard's extension inside the harness sets `ABOARD_SESSION` itself | omp |
 
@@ -89,7 +89,9 @@ session inherits its `ABOARD_SESSION`, and the marker Codex sets for every comma
 more specific one. For the reverse, a Claude Code started inside a Codex command, the
 session-start hook writes `unset CODEX_THREAD_ID` (each variable of `yields_to` that is
 another harness's session variable and is set) into the environment file, since it can
-only come from an outer session.
+only come from an outer session. Claude Code and omp yield to agy's
+`ANTIGRAVITY_CONVERSATION_ID` for the same reason, and agy goes before Codex. When both Codex's and agy's variables are set, the process the
+command runs under decides, where it can be read.
 
 **Subagents** (`subagent_identity`): a subagent runs its commands in its parent's
 session and inherits the parent's variables, so without a mark its `aboard` commands act
@@ -100,12 +102,14 @@ and the CLI lets them only read (`read`, `status`, `inbox --peek`, `doctor`, `au
 is marked through its `PreToolUse` hook (below). Codex marks them itself: a sub-agent's
 commands carry its own thread id in `CODEX_THREAD_ID` and the root's in
 `CODEX_SESSION_ID` (`identity.root_env`), and a command whose two ids differ is a
-sub-agent's; it takes the root's id as its session. omp's extension marks a subagent's
+sub-agent's; it takes the root's id as its session. agy does the same with
+`ANTIGRAVITY_CONVERSATION_ID` and `ANTIGRAVITY_ROOT_CONVERSATION_ID`. omp's extension marks a subagent's
 bash commands that run `aboard` itself (below). In every harness a subagent's commands
 thus find its parent's session and agent, and `aboard status` there says it runs in a
 subagent of that session, names the agent it would act as, and that it has no seat. `seats`: marked, and a subagent can have a seat of its own (not built yet).
 
-Every hook whose input has `agent_id` fired inside a subagent and takes nothing and
+Every hook whose input has `agent_id` (for agy, a `rootConversationId` that isn't its
+`conversationId`) fired inside a subagent and takes nothing and
 changes nothing, except Claude Code's pre-tool hook, which marks commands. Codex gives
 such hooks the root's `session_id`, so they would otherwise count as the root's prompt,
 tool boundary or turn end.
@@ -115,9 +119,9 @@ tool boundary or turn end.
 | Capability | What it does | Harness |
 | --- | --- | --- |
 | `idle-hook` | A hook waits while the session is idle and wakes it with the bundle | Claude Code (the stop hook) |
-| `queue` | A command puts the bundle in the session's own queue, which starts it when the turn ends | Codex (`codex queue`) |
-| `tool-boundary` | A hook adds the owner's messages to a running turn after a tool call | Claude Code, Codex |
-| `turn-start` | A hook or the extension adds, as a turn starts, the messages that waited quietly for it (see [Delivery modes](#delivery-modes)) | Claude Code and Codex (the prompt hook), omp (the extension's `before_agent_start`) |
+| `queue` | A command puts the bundle in the session's own queue, which starts it when the turn ends | Codex (`codex queue`), agy (`agy agentapi send-message`) |
+| `tool-boundary` | A hook adds the owner's messages to a running turn after a tool call | Claude Code, Codex, agy |
+| `turn-start` | A hook or the extension adds, as a turn starts, the messages that waited quietly for it (see [Delivery modes](#delivery-modes)) | Claude Code, Codex and agy (the prompt hook), omp (the extension's `before_agent_start`) |
 | `extension` | Aboard's extension inside the harness holds a connection to the daemon (below) | omp |
 | `none` | The skill has the agent run `aboard inbox --wait` | Every other harness |
 
@@ -137,7 +141,7 @@ open extension `connection`); whether sessions run in a long-running harness pro
 that outlives the terminal (`outlives_terminal`, as Codex's app server does, so quitting
 the terminal leaves the session open); whether resuming keeps the session's id and when
 a resumed session's start reaches Aboard (`resume_start`: `at-open` for Claude Code,
-`first-turn` for Codex); and the hook-input field that marks a subagent, whose hooks
+`first-turn` for Codex and agy); and the hook-input field that marks a subagent, whose hooks
 take nothing.
 
 Each harness's own page under [docs/harnesses](../docs/harnesses) says which of these it
@@ -593,6 +597,46 @@ batch. Peers' messages wait for `turn_end`.
 
 **Subagents.** omp binds the extension again for each subagent, which sees
 `ctx.agent.kind` `"sub"`: it never connects, and marks the subagent's `aboard` commands.
+
+### Antigravity (agy)
+
+agy runs hooks, and a conversation takes a message from outside through
+`agy agentapi send-message <conversation> <text>`, which starts a turn when it is idle.
+
+| agy event | `aboard hook agy` | The daemon learns |
+| --- | --- | --- |
+| `SessionStart` (a conversation's first turn; not a resumed one's) | `session-start` | The session, its boot id and agy's process |
+| `PreInvocation` with `invocationNum` 0 | `prompt`; adds the messages that waited quietly | A turn starts |
+| `PreInvocation` with `invocationNum` over 0 | `tool`; adds the owner's messages and the waiting notice | The session is busy and between steps |
+| `Stop` | `stop` | The session is idle |
+
+Both `PreInvocation` hooks run every time, and each acts only on its own part. Text goes
+into the turn as `{"injectSteps":[{"systemMessage":{"systemMessage":"…"}}]}`.
+
+**Delivery.** The daemon holds a busy session's messages, and hands one bundle to
+`send-message` once the turn has ended. agy taking it confirms it.
+
+**The address.** `send-message` needs the address and token of the agy process that runs
+the conversation (`ANTIGRAVITY_LS_ADDRESS`, `ANTIGRAVITY_CSRF_TOKEN`). agy sets them for
+its agent's commands and never for hooks. So each `aboard` command run in a conversation
+records them, with agy's process id and start time, in
+`agy-endpoints/<conversation>.json` in the state folder: mode 0600 in a folder of mode
+0700, loopback addresses only, written whole or not at all. A sub-agent's command records nothing. The token goes only to the
+`agy` process the daemon starts, in its environment, and never into a log, the control
+protocol, the delivery journal or a request to a server. Records of processes that have
+gone are deleted.
+
+| `send-message` | The daemon |
+| --- | --- |
+| Names the conversation as the recipient | Confirms the bundle |
+| No record, its agy process has gone, or the address refuses or rejects the token | Drops the record, keeps the messages, and tries again |
+| `NotFound` | Stops delivery to the session (`target_absent`) |
+
+A resumed conversation has a new address. While a session with an agent has no record for
+the agy process it runs in, the `prompt` hook adds one line asking the agent to run
+`aboard status`, which records it.
+
+**End.** No hook reports it: the daemon closes the session when agy's process has gone.
 
 ### Delivery modes
 

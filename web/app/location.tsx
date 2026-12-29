@@ -15,6 +15,7 @@ const resumeCommands: Record<string, (session: string) => string> = {
   "claude-code": (s) => `claude --resume ${shellQuote(s)}`,
   codex: (s) => `codex resume ${shellQuote(s)}`,
   omp: (s) => `omp --resume ${shellQuote(s)}`,
+  agy: (s) => `agy --conversation ${shellQuote(s)}`,
 };
 
 /** shellQuote makes a word safe in a POSIX shell: plain words stay as they are, the rest go in single quotes. */

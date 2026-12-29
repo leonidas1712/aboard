@@ -83,3 +83,31 @@ func TestSetupNetworkSandboxKeepsAnUncertainContinuation(t *testing.T) {
 		t.Fatalf("uncertain setup lost continuation: %s", refused)
 	}
 }
+
+// An attempt the sandbox is known to stop never uses the invite, so the same command
+// finishes setup once it runs outside.
+func TestSetupBlockedByTheSandboxFinishesOutsideIt(t *testing.T) {
+	t.Parallel()
+	tm := newTeam(t)
+	for name, session := range map[string][]string{
+		"codex": {"CODEX_THREAD_ID=019a0000-0000-7000-8000-000000000063", "CODEX_SANDBOX=seatbelt", "CODEX_SANDBOX_NETWORK_DISABLED=1"},
+		"agy":   {"ANTIGRAVITY_CONVERSATION_ID=019a0000-0000-7000-8000-000000000064"},
+	} {
+		link := field(t, tm.admin.run("invite", "--person", "--json").json(t), "link").(string)
+		person := newPersonHome(t, "maya")
+		args := []string{"setup", link, "--handle", "maya-" + name, "--json"}
+		blocked := person.exec(append([]string{"ABOARD_E2E_DENY_LOOPBACK=1"}, session...), "", args...)
+		if blocked.code == 0 || !strings.Contains(blocked.stdout+blocked.stderr, "sandbox_blocks_network") ||
+			!strings.Contains(blocked.stdout+blocked.stderr, "aboard setup --continue --handle maya-"+name) ||
+			!strings.Contains(blocked.stdout+blocked.stderr, "aboard init --harness "+name+" --allow-commands") {
+			t.Fatalf("%s: setup in the sandbox should name it and how to continue: %s", name, blocked)
+		}
+		outside := person.exec(session, "", "setup", "--continue", "--handle", "maya-"+name, "--json")
+		if field(t, outside.json(t), "steps.1.state") != "complete" {
+			t.Fatalf("%s: setup outside the sandbox should create the account: %s", name, outside)
+		}
+		if !strings.Contains(outside.stdout, "allowed aboard commands to run outside its sandbox") {
+			t.Fatalf("%s: setup should let aboard commands run outside the sandbox: %s", name, outside)
+		}
+	}
+}

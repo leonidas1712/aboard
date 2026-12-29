@@ -148,6 +148,8 @@ func (s *swarmLab) add(d *driver, name string, prompt ...string) {
 		s.scopeCodexHooks(dir, s.env)
 		s.trustCodexHooks(dir, home, s.env)
 		args = s.codexArgv()[3:] // after codex -m <model>
+	case "agy":
+		s.trustInAgy(dir)
 	case "omp":
 		// omp runs with the scratch home the live kit logs it in to; a wrapper on the
 		// swarm's PATH gives it that, as the kit's own start does (ompEnv).

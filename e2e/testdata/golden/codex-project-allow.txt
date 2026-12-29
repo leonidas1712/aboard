@@ -13,6 +13,7 @@ codex, in this project:
             prefix_rule(pattern=["aboard"], decision="allow")
             (Codex runs the commands it allows outside its sandbox.)
 omp: not found on this machine
+agy: not found on this machine
 Run aboard init --yes --scope project --harness codex --allow-commands to make these changes.
 ==== aboard init --yes --harness codex --scope project --allow-commands --json ====
 {
@@ -54,6 +55,11 @@ Run aboard init --yes --scope project --harness codex --allow-commands to make t
       "name": "omp",
       "detected": false,
       "changes": []
+    },
+    {
+      "name": "agy",
+      "detected": false,
+      "changes": []
     }
   ]
 }
@@ -64,6 +70,7 @@ codex, in this project:
   unchanged ~/project/.codex/hooks.json (hooks)
   unchanged ~/project/.codex/rules/aboard.rules (permissions)
 omp: not found on this machine
+agy: not found on this machine
 Nothing to change.
 ==== file project/.agents/skills/aboard/SKILL.md ====
 (the Aboard skill this aboard installs, byte for byte)
@@ -228,11 +235,25 @@ Setup:  codex in this project
     "name": "omp"
   },
   {
+    "code": "agy_not_installed",
+    "fix": "install Antigravity, or ignore this if you don't use it",
+    "level": "warning",
+    "message": "agy: not installed",
+    "name": "agy_hooks"
+  },
+  {
     "code": null,
     "fix": null,
     "level": "ok",
     "message": "codex: skill installed in {HOME}/project/.agents/skills/aboard/SKILL.md",
     "name": "codex_skill"
+  },
+  {
+    "code": null,
+    "fix": null,
+    "level": "ok",
+    "message": "agy: skill installed in {HOME}/project/.agents/skills/aboard/SKILL.md",
+    "name": "agy_skill"
   }
 ]
 ==== aboard uninstall --json: files ====

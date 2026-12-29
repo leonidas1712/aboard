@@ -2,7 +2,6 @@ package cli
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -212,27 +211,13 @@ func hooksMissing(path, name string, specs []harness.Hook) ([]string, error) {
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
-	var settings struct {
-		Hooks map[string][]struct {
-			Hooks []struct {
-				Command string `json:"command"`
-			} `json:"hooks"`
-		} `json:"hooks"`
-	}
-	if len(data) > 0 {
-		if err := json.Unmarshal(data, &settings); err != nil {
-			return nil, fmt.Errorf("read %s: %w", path, err)
-		}
+	have, err := aboardEntries(data, name)
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", path, err)
 	}
 	var missing []string
 	for _, s := range specs {
-		found := false
-		for _, g := range settings.Hooks[s.Event] {
-			for _, h := range g.Hooks {
-				found = found || isAboardHook(h.Command, name, s.Arg)
-			}
-		}
-		if !found {
+		if !slices.ContainsFunc(have, func(e foundHook) bool { return e.event == s.Event && e.arg == s.Arg }) {
 			missing = append(missing, s.Event)
 		}
 	}

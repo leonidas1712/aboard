@@ -122,7 +122,7 @@ A sandbox is a folder, `~/.aboard-sandboxes/<name>` (or under `ABOARD_SANDBOXES`
 | --- | --- |
 | `bin/aboard` | A link to `.bin/aboard`, first on the shell's `PATH`. |
 | `aboard-home/` | The sandbox's `ABOARD_HOME`: its server, data, delivery daemon and port. |
-| `<harness>/` | One folder per harness profile in `adapters/` (`claude-code/`, `codex/`, `omp/`). The profile's `config_dir.env` points at it: `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `PI_CODING_AGENT_DIR`. |
+| `<harness>/` | One folder per harness profile in `adapters/` (`claude-code/`, `codex/`, `omp/`). The profile's `config_dir.env` points at it: `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `PI_CODING_AGENT_DIR`. A harness without that variable (`agy`) is left out. |
 | `project/` | A git project set up with `aboard init --yes --scope project`, where the shell starts. |
 
 The shell also drops the variables that would make a command take itself for another

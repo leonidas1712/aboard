@@ -139,7 +139,10 @@ func configSums() map[string]string {
 	home, _ := os.UserHomeDir()
 	sums := map[string]string{}
 	// herdr's config: the swarm tests run herdr only with a config folder of their own.
-	for _, f := range []string{".claude/settings.json", ".codex/config.toml", ".codex/hooks.json", ".omp/agent/config.yml", ".config/herdr/config.toml"} {
+	for _, f := range []string{
+		".claude/settings.json", ".codex/config.toml", ".codex/hooks.json", ".omp/agent/config.yml", ".config/herdr/config.toml",
+		".gemini/settings.json", ".gemini/config/hooks.json", ".gemini/antigravity-cli/settings.json",
+	} {
 		path := filepath.Join(home, f)
 		sums[path] = treeSum(path)
 	}
@@ -160,7 +163,7 @@ func configSums() map[string]string {
 	// (teardown).
 	for _, d := range []string{
 		".local/bin", ".local/share/claude/versions", ".omp/agent/extensions", ".omp/agent/skills",
-		".agents/skills", ".claude/skills",
+		".agents/skills", ".claude/skills", ".gemini/config/skills",
 	} {
 		entries, err := os.ReadDir(filepath.Join(home, d))
 		if err != nil {
@@ -247,7 +250,7 @@ func configDiff(before, after map[string]string) string {
 // suite starts must not inherit them from the session that runs the suite: they would
 // make aboard think it runs inside that session, and in a remote Claude Code container
 // they make the nested Claude Code take over the outer session's id.
-var harnessMarkers = regexp.MustCompile(`^(CLAUDE|CODEX|ABOARD|TMUX|OMP|PI_)[A-Z0-9_]*=`)
+var harnessMarkers = regexp.MustCompile(`^(CLAUDE|CODEX|ABOARD|TMUX|OMP|PI_|ANTIGRAVITY|T3CODE)[A-Z0-9_]*=`)
 
 // terminalMarkers are the variables the person's terminal app sets to say which terminal
 // a program draws to, and to let agents running in it report back to the app. A harness
@@ -357,7 +360,7 @@ func newLabWith(t *testing.T, binary string) *lab {
 		"ABOARD_LOCAL_ADDR="+l.addr,
 		// A harness updating itself during a test would change the person's own install,
 		// so updates are off.
-		"DISABLE_AUTOUPDATER=1",
+		"DISABLE_AUTOUPDATER=1", agyNoUpdate,
 		// Aboard's global setup follows these (D92) where a harness has them, so aboard
 		// doctor and init look in the test's own folders here too.
 		"CODEX_HOME="+filepath.Join(dir, "codex-home"),
@@ -1205,8 +1208,8 @@ func (p *pane) keys(keys ...string) {
 func (p *pane) typeInto(text string) {
 	p.l.t.Helper()
 	input := text
-	if p.harness == "codex" {
-		// Pasting keeps @handles literal instead of accepting Codex's autocomplete.
+	if p.harness == "codex" || p.harness == "agy" {
+		// Pasting keeps @handles literal instead of accepting the harness's autocomplete.
 		input = "\x1b[200~" + text + "\x1b[201~"
 	}
 	p.tmuxRun("send-keys", "-t", p.target(), "-l", input)

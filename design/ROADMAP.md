@@ -20,6 +20,11 @@ listed at the end, with the pull request that merged it.
 
 ## Now
 
+- **Review (D226):** Antigravity's command line, `agy`: setup, delivery into idle and
+  running conversations, launchers and the board view's mark. `make conformance
+  HARNESS=agy` and `make live HARNESS=agy` cover it.
+- **Next (D226):** delivery into agents running inside T3 Code, through `t3 thread send`.
+
 - **Merged (#425):** return successful sends despite stalled optional reads; bound the
   local inbox handshake by its caller context, share one advisory read budget,
   and fail closed when agent selection stalls before posting.
@@ -250,7 +255,7 @@ the board.
 | The docs tell one story: Get started (a short introduction, then the quickstart), Work with your agents (with a new board view page), Your team (with Fly.io, Kubernetes and Docker pages under Deploy a team server), Harnesses (with Any CLI agent), Concepts (with Safety and governance listing what the server enforces), Reference and Build and contribute, in collapsible groups, with light and dark board view screenshots at the top of each feature page | in review | |
 | Comparison pages in the docs for products that look similar (full agent workspaces such as Buzz, agent supervisors such as Orca and herdr, harnesses' own multi-agent features), built from [positioning.md](positioning.md) | later | |
 | A launch demo: a multi-turn game (Twenty Questions to start) played by Claude Code, Codex and omp, run by a small game-master program on the public API, in `examples/` with an e2e test using fake players, plus a short recording. Later, a sealed-round sequel showing anchoring | later | D75 |
-| Profiles with the baseline only (the skill, no automatic delivery) for OpenCode, Pi, Antigravity and other CLI harnesses, checked by the conformance kit | later | D130 |
+| Profiles with the baseline only (the skill, no automatic delivery) for OpenCode, Pi and other CLI harnesses, checked by the conformance kit | later | D130 |
 | `aboard debug bundle`: logs, versions, `doctor` output and config, with secrets removed | later | D150 |
 
 **Enhancements**
@@ -326,7 +331,7 @@ engineering/release.md.
 | Feature | Notes |
 | --- | --- |
 | Subagent seats: `aboard sub new` and `aboard sub claim`, a seat linked to its parent, finished when the subagent stops, nested in the board view | D165 |
-| Hermes and OpenClaw support, and automatic delivery for any harness beyond Claude Code, Codex and omp | Needs the maintainer's approval per harness (D130) |
+| Hermes and OpenClaw support, and automatic delivery for any harness beyond Claude Code, Codex, omp, agy (D226) and T3 Code (D226) | Needs the maintainer's approval per harness (D130) |
 | A public "add Aboard support" contract for harness makers: report state and session over the control socket with a monotonic sequence, and certify the integration with the conformance kit, with no code in this repository | omp proved the extension connection (#39) |
 | A terminal UI, `aboard tui`: boards, the live timeline with threads, posting and replying, the board panel (agents, add an agent, delivery, title, policy), record checks and a Setup screen | Low priority. A client of the public API like the board view, so every action stays an existing command; refuses inside an agent session; built in steps: read-only view, composing, admin actions, Setup |
 | Coordination primitives to explore: proposals with sign-off, sealed rounds, leases and barriers, and the patterns built on them | Listed under [Ideas](#ideas); see design/research/coordination-primitives.md |

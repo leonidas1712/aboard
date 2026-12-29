@@ -237,21 +237,31 @@ func (a *app) planUninstall(m installManifest) ([]uninstallFile, error) {
 			default:
 				f.Action, f.data, f.note = actionEdit, out, ": took out Aboard's entries, kept the rest"
 			}
-		default:
-			unchanged := bytes.Equal(data, a.ownedData(c.harness, c.scope, c.kind))
-			if c.rec != nil {
-				unchanged = contentHash(c.kind, c.harness, data) == c.rec.SHA256
-			}
-			f.Action = actionDelete
-			if !unchanged {
-				reason := reasonEdited
-				f.Action, f.Reason = actionKeep, &reason
-				if c.rec != nil {
-					f.note = ": edited since aboard " + c.rec.Version + " wrote it; remove it yourself if you don't need it"
-				} else {
-					f.note = ": differs from the one aboard " + version + " installs; remove it yourself if you don't need it"
+		case "permissions":
+			if it, ok := a.sharedRule(c.harness, c.scope); ok {
+				if c.rec == nil || !c.rec.AllowAdded {
+					continue // the person's own rule, as far as Aboard knows
 				}
+				out, changed, empty, err := removeSharedRule(data, it.Rule)
+				if err != nil {
+					return nil, &Error{
+						Code: "invalid_request", Message: "Couldn't read the permissions in " + c.path + ": " + err.Error(),
+						Hint: "Fix the file so permissions.allow is a list of strings, then run aboard uninstall again.", Err: err,
+					}
+				}
+				switch {
+				case !changed:
+					continue
+				case empty && c.rec != nil && c.rec.Created:
+					f.Action, f.note = actionDelete, ": it held only Aboard's rule"
+				default:
+					f.Action, f.data, f.note = actionEdit, out, ": took out Aboard's rule, kept the rest"
+				}
+				break
 			}
+			a.planOwned(&f, c.rec, data)
+		default:
+			a.planOwned(&f, c.rec, data)
 		}
 		files = append(files, f)
 	}
@@ -302,6 +312,51 @@ func (a *app) applyUninstall(files []uninstallFile, m *installManifest) error {
 	return a.saveManifest(*m)
 }
 
+// planOwned decides about a file Aboard owns: deleted when it is as Aboard wrote it, else
+// kept, with the reason.
+func (a *app) planOwned(f *uninstallFile, rec *installRecord, data []byte) {
+	unchanged := bytes.Equal(data, a.ownedData(f.Harness, f.Scope, f.Kind))
+	if rec != nil {
+		unchanged = contentHash(f.Kind, f.Harness, data) == rec.SHA256
+	}
+	f.Action = actionDelete
+	if unchanged {
+		return
+	}
+	reason := reasonEdited
+	f.Action, f.Reason = actionKeep, &reason
+	if rec != nil {
+		f.note = ": edited since aboard " + rec.Version + " wrote it; remove it yourself if you don't need it"
+	} else {
+		f.note = ": differs from the one aboard " + version + " installs; remove it yourself if you don't need it"
+	}
+}
+
+// sharedRule returns a harness's allow rule when it goes in a settings file of its own
+// path that the person's settings share.
+func (a *app) sharedRule(name, scope string) (harness.Item, bool) {
+	h, ok := a.registry().Get(name)
+	if !ok {
+		return harness.Item{}, false
+	}
+	it, ok := a.item(h, scope, harness.ItemAllowRule)
+	return it, ok && it.Path != "" && it.Shared()
+}
+
+// removeSharedRule takes an allow rule out of a settings file. empty is true when nothing
+// is left in it.
+func removeSharedRule(data []byte, rule string) (out []byte, changed, empty bool, err error) {
+	root, err := parseJSONObject(data)
+	if err != nil {
+		return nil, false, false, err
+	}
+	if changed, err = removeAllowRule(root, rule); err != nil || !changed {
+		return data, false, false, err
+	}
+	out, err = encodeIndented(root)
+	return out, true, len(root.keys) == 0, err
+}
+
 // allowInHooks returns a harness's allow rule when it goes in the settings file that
 // holds its hooks.
 func (a *app) allowInHooks(name, scope string) (harness.Item, bool) {
@@ -310,7 +365,7 @@ func (a *app) allowInHooks(name, scope string) (harness.Item, bool) {
 		return harness.Item{}, false
 	}
 	it, ok := a.item(h, scope, harness.ItemAllowRule)
-	return it, ok && it.Path == ""
+	return it, ok && it.Path == "" && !it.Shared()
 }
 
 // ownedData is what this aboard writes to a file of a kind it owns for a harness: the
@@ -355,6 +410,11 @@ func removeAboardEntries(data []byte, name, allow string) (out []byte, changed, 
 			}
 		}
 	}
+	removed, err := removeNamedHooks(root, name, nil)
+	if err != nil {
+		return nil, false, false, err
+	}
+	changed = changed || removed
 	if allow != "" {
 		removed, err := removeAllowRule(root, allow)
 		if err != nil {

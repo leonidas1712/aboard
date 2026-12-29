@@ -361,14 +361,14 @@ func TestOwnerReachesBusy(t *testing.T) {
 				t.Errorf("a peer's message was added to the busy turn at %s", h.Time)
 			}
 		}
-		if d.p.HoldsWhileBusy() {
+		if d.p.HoldsWhileBusy() || d.p.QueuesWhenIdle() {
 			// The agent may also act on the waiting notice and fetch the peers' messages
 			// itself; then nothing is handed. Otherwise one bundle, after the turn ended.
 			var bundles int
 			for _, h := range l.handedAfter(sent) {
 				if h.Error == "" && (slices.Contains(h.Seqs, peer1.Seq) || slices.Contains(h.Seqs, peer2.Seq)) {
 					bundles++
-					if h.Time.Before(done.At) {
+					if h.Time.Before(done.At) && !d.backgroundsCommands {
 						t.Errorf("the peers' messages were handed at %s, before the turn ended (DONE at %s)", h.Time, done.At)
 					}
 				}
@@ -390,7 +390,7 @@ func TestPeerWaitsButNoticeArrives(t *testing.T) {
 		switch {
 		case !d.p.Delivery.WaitingNotice:
 			rec.notApplicable("the profile declares no waiting notice")
-		case !d.p.HoldsWhileBusy():
+		case !d.p.HoldsWhileBusy() && !d.p.QueuesWhenIdle():
 			rec.notApplicable("the harness's own queue takes a peer's message as it comes, so nothing waits to be named")
 		}
 		l := newLab(t)
