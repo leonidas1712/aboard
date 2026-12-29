@@ -21,8 +21,8 @@ import (
 // harness here is this test's process, so its parent stands for T3.
 func t3Thread(t *testing.T, e *env, server int) (vars []string, sent func() string) {
 	t.Helper()
-	dir := t.TempDir()
-	bin := filepath.Join(e.home, ".t3", "bin")
+	dir := filepath.Join(e.home, ".t3")
+	bin := filepath.Join(dir, "bin")
 	if err := os.MkdirAll(bin, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -45,7 +45,8 @@ else cat >> ` + log + `; echo "{\"threadId\":\"$3\"}"; fi
 			t.Fatal(err)
 		}
 	}
-	vars = []string{"T3CODE_THREAD_ID=mcp:thread", "T3CODE_HOME=" + dir}
+	// As the desktop app does it: T3CODE_HOME is only there when a person set it.
+	vars = []string{"T3CODE_THREAD_ID=mcp:thread", "T3CODE_CLI_PATH=" + filepath.Join(bin, "t3")}
 	return vars, func() string {
 		raw, _ := os.ReadFile(filepath.Clean(log))
 		return string(raw)
