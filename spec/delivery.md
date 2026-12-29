@@ -605,7 +605,7 @@ agy runs hooks, and a conversation takes a message from outside through
 
 | agy event | `aboard hook agy` | The daemon learns |
 | --- | --- | --- |
-| `SessionStart` (a conversation's first turn; not a resumed one's) | `session-start` | The session, its boot id and agy's process |
+| `SessionStart` (a conversation's first turn; not a resumed one's) | `session-start` | The session and agy's process |
 | `PreInvocation` with `invocationNum` 0 | `prompt`; adds the messages that waited quietly | A turn starts |
 | `PreInvocation` with `invocationNum` over 0 | `tool`; adds the owner's messages and the waiting notice | The session is busy and between steps |
 | `Stop` | `stop` | The session is idle |

@@ -16,10 +16,17 @@ import (
 // -ldflags "-X github.com/leonidas1712/aboard/server/internal/cli.version=0.2.0".
 var version = "0.1.7"
 
+// commit and commitTime name the commit when Go doesn't record it, as in a Git worktree,
+// where scripts/install-source builds. make dev sets them with -ldflags.
+var commit, commitTime string
+
 // currentBuild returns this binary's build: its version and, when it was built from a
 // Git checkout, the commit and the commit's time.
 func currentBuild() delivery.Build {
-	b := delivery.Build{Version: version}
+	b := delivery.Build{Version: version, Commit: commit}
+	if t, err := time.Parse(time.RFC3339, commitTime); err == nil {
+		b.CommitTime = t
+	}
 	info, ok := debug.ReadBuildInfo()
 	if !ok {
 		return b
